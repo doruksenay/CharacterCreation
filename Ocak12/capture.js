@@ -10,7 +10,7 @@ function take(frame){
  const x=clamp(frame-motion.start,0,motion.clip.length-1.0001),i=Math.floor(x)
  return motion.clip[i].map((a,j)=>mix(a,motion.clip[i+1][j],x-i))
 }
-export function captured(u,control,spline){
+export function captured(u,control,spline,pull=1,sex=0){
  const [frame]=spline(map,u),m=take(frame)
  const [x,y,z,elevation,cant,dx,dy,dz,hipYaw,hipPitch,hipRoll,chestYaw,chestPitch,chestRoll,headYaw,headPitch,headRoll]=m
  const weight=ease(u,.049,.192)*(1-ease(u,.706,.937))
@@ -49,5 +49,24 @@ export function captured(u,control,spline){
  shaft[4]=mix(shaft[4],cant*.83+.008+.18*down,.69*weight)
  control.tool[1]=mix(shaft[1],control.palm[1],weight)
  control.source=frame
+ // The sword drill stops with both hands in front of the head. For the
+ // longer pole, carry the grip over the crown and turn the hook behind
+ // the shoulder. The chest opens before the haft reaches its reversal.
+ // All corrections, including the release, end before the first contact.
+ // The shorter reach profile enters the contact sampling window earlier.
+ const release=sex?.386:.389
+ if(pull>0&&u>.17&&u<release){
+  const load=pull*ease(u,.17,.284)*(1-ease(u,.295,.381))
+  const carry=pull*ease(u,.195,.311)*(1-ease(u,.312,release))
+  const hook=pull*ease(u,.207,.316)*(1-ease(u,.323,release))
+  control.pos[2]-=.12*load
+  control.pos[0]+=.091*load
+  control.hipLead-=.064*load
+  control.neckAim[0]+=.059*load
+  control.arc=carry
+  control.lift=load
+  shaft[3]+=.794*hook
+  shaft[4]+=.156*carry
+ }
  return control
 }

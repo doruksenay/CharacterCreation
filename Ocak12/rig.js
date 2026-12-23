@@ -482,6 +482,16 @@ export function pose(actor,equipment,st,t,action,u){
   const overheadCenter=chestCenter.clone().add(V(x*F,y*F,z*F).applyQuaternion(cq))
   if(anim.palm){
    const target=hip.clone().addScaledVector(V(...anim.palm),F)
+   if(anim.arc){
+    // The pivot travels with the head, including any lowering from the
+    // leg solve. Rotate in the plane of attack so the hands go up before
+    // they travel back. Keep the transverse grip close to the centreline.
+    const y=target.y-hPos.y,z=target.z-hPos.z
+    const k=anim.arc,sn=Math.sin(1.387*k),cs=Math.cos(1.387*k)
+    target.y=hPos.y+(cs*y+sn*z)*(1-.16*k)
+    target.z=hPos.z+(cs*z-sn*y)*(1-.025*k)
+    target.x=T.MathUtils.lerp(target.x,hPos.x-.022*F,.933*k)
+   }
    if(female)target.x-=.095*T.MathUtils.smoothstep(u,.346,.393)*(1-T.MathUtils.smoothstep(u,.409,.49))
    overheadCenter.lerp(target,anim.palmWeight)
   }
@@ -503,6 +513,7 @@ export function pose(actor,equipment,st,t,action,u){
   // The scapula can advance under the pauldron instead of dragging the
   // humerus through the rigid breastplate during a cross-body reach.
   const shift=V(s*(st.chest?.05:.027),.071*raised,sc?.052:arch?.037:.026).multiplyScalar(F)
+  if(anim.lift)shift.addScaledVector(V(0,.021,-.081),F*anim.lift)
   return a.add(shift.applyQuaternion(cq))
  }
  // Rotate on the two-link elbow circle. This keeps both bone lengths exact
@@ -563,6 +574,7 @@ export function pose(actor,equipment,st,t,action,u){
     return {handle,e,w,palmQ,faceQ}
    }
    if(sc)pole=V(s*(s<0?.718+.20*raised:1.12+.08*raised),-1.23+.065*raised,-.558+.067*raised).applyQuaternion(cq)
+   if(anim.lift)pole.lerp(V(s*1.63,-.03,.566),anim.lift)
    if(arch){
     const lift=archery.phase.raise
     pole=s<0?V(-1.59,-.52+.847*lift,.26-1.27*lift).lerp(V(-1.48,-.577,.73).applyQuaternion(cq),1-lift):V(.886,-.64,-.137)
@@ -714,7 +726,14 @@ export function pose(actor,equipment,st,t,action,u){
   const sleeveEnd=s<0?.34816:.33046
   at(br,qFore,e,V(),.211*F,(e.distanceTo(w)-.006*F)/sleeveEnd*.25,.211*F)
   const pivot=torso(V(s*.238*width,ref(1.473).y,.002)).addScaledVector(diff(a,torso(shoulder)),.47)
-  const mantle=align(V(0,-1,0).applyQuaternion(cq),diff(e,a)).slerp(Q(),.54).multiply(cq)
+  // As the humerus points straight up, the shortest arc from the resting
+  // (down) direction is ambiguous. Keep each plate on its outside rail.
+  const down=V(0,-1,0).applyQuaternion(cq),rail=diff(e,a).normalize()
+  if(anim.arc){
+   const opening=T.MathUtils.smoothstep(-rail.dot(down),.08,.92)
+   rail.addScaledVector(V(s,0,-.20).applyQuaternion(cq),opening*anim.arc*.94).normalize()
+  }
+  const mantle=align(down,rail).slerp(Q(),.54).multiply(cq)
   for(let id of ['K3_Mantle_','M05_Mantle_'])at(find(id+s),mantle,pivot,V(s*.904,5.892,0),.25*width,F*.25,depth*.25)
  }
  equipment.items.apply(st,fit,actor)

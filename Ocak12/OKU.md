@@ -1,8 +1,26 @@
-# Kül Geçidi XI • Ayazkan
+# Kül Geçidi XII • Ayazkan
 
 HTML tek başına çalışır. Bütün yerleşik modeller, animasyonlar, kod ve dokular dosyanın içindedir. WebGL 2 destekli, donanım hızlandırması açık güncel bir masaüstü tarayıcısı önerilir. Yerel HTML dosyalarının kapalı olduğu ortamlarda dosyayı bir HTTP sunucusundan da açabilirsiniz.
 
-## XI sürümündeki karşılaştırma
+## XII sürümünde orak hazırlığı
+
+Meydan açıldığında **Ağır vuruş**, **Mocap** ve **Tam** seçilidir. **1** ile hareketi başlatın. **P** veya **Tepe pozu** ile vuruşun başlangıcından yaklaşık 0,72 saniye sonra durun. **G** ile kamerayı ve zamanı değiştirmeden XI ve Tam arasında geçin. **Orta** düğmesi ara pozu gösterir. **Boşluk** aynı yerden devam eder. **1** yeni bir vuruş başlatır. Geri çekiş seçenekleri iki elle yapılan tek orak vuruşunun mocap sürümünde görünür.
+
+| Demir'in tutuş noktaları | Sağ el | Sol el |
+| --- | --- | --- |
+| XI | 45,2 cm önde | 15,2 cm önde |
+| Orta | 19,2 cm önde | 13,4 cm geride |
+| Tam | 12,7 cm geride | 42,5 cm geride |
+
+Dikey telefon ekranında meydan kamerası, tam kaldırışta kancanın kadraja sığması için biraz geriden bakar. Masaüstündeki kadraj korunur.
+
+Tablo karakterin baş eklemini başlangıç kabul eder. Ölçüm, karakterin yerel ileri eksenindeki farktır. Kül Nöbeti takılı, miğfer çıkarılmış, zaman 0,71744 saniyedir. Nefes hareketi ve kontrol zamanına bağlı küçük farklar olabilir.
+
+Aynı CMU kaydını kullandık. Geri çekişi oyunda artırdık. Önce göğüs açılır ve omuzlar geriye gider. İki elin orta noktası başın üstünden bir yay çizerek geri geçer. Kanca biraz daha geç döner. Kol uzunluklarını ve sap üzerindeki 45 cm tutuş aralığını korumak için gövde ve silah hedefleri önce hesaplanır, ardından dirsekler ve bilekler çözülür. Kollar yukarı kalkarken omuzluğun dönme yönü dışa doğru sabitlenir.
+
+Bu düzenleme yeni bir çekim içermez. İlk temastan önce üç seçenek de aynı yola bağlanır. Dört karakterin temas tablosu tekrar hesaplandı ve XI ile aynı çıktı. Üçlü seri, düello, savunma, diğer silahlar ve karakter modelleri önceki sürümdeki gibidir.
+
+## Önceki sürümlerle karşılaştırma
 
 - **Meydan** görünümünde **1** ile harekete başlayın. Üstteki **Mocap** düğmesi veya **C**, iki elli orakta kayıt destekli saldırı ve önceki anahtar poz animasyonu arasında geçiş yapar. Oynatırken hareket baştan başlar. Duraklattığınızda aynı zaman konumunu koruyarak değiştirebilirsiniz. **V** ile üçlü seriye geçince bu karşılaştırma kapanır.
 - Demir seçiliyken **Yüz** görünümünde **B** ile taramadan uyarlanan yeni baş ile ilk yüz arasında geçin. Bu işlem miğferi çıkarır. Saç ve sakalı ayrı ayrı deneyebilirsiniz. Taranmış yüz bu sürümde yalnızca insan erkek gövdesine bağlıdır.
@@ -147,6 +165,7 @@ node bake-impact.mjs --classic
 node bake-impact.mjs
 node bake-impact.mjs --heavy
 node bake-impact.mjs --heavy --capture
+node windup-test.mjs
 node power-test.mjs
 node overhead-test.mjs
 node stagger-test.mjs
@@ -172,6 +191,8 @@ Kiriş ve yay hareketlerini `archery.js`, okun uçuşunu `flight.js`, alevleri `
 `tide.js` ejderhanın üç boyutlu parçalarını ve eklemlerini, `score.js` düello geçişlerini, `groom.js` içlik yakasını ve sakalı, `cloth.js` pelerinin rüzgâr ve dönüşlere verdiği tepkiyi, `optics.js` kamera efektlerini yönetir.
 
 ## Doğrulama
+
+`windup-test.mjs` dört karakterin üç geri çekiş ayarında toplam 2.652 ara pozu tarar. İki tutuşun başa göre konumunu, dirsek ve bileklerin kemik uzunluklarını, tutuş aralığını, omuzluk dönüşünü ve temas konumunu denetler. Baş ile sap ve kol arasındaki uzaklıklar doğru parçalarından hesaplanır. Bu yaklaşık denetim, her zırhın her bir üçgeninin veya kullanıcı modelinin tüm hareket boyunca çarpışmasız kalacağını garanti etmez.
 
 `power-test.mjs` dört beden ve ırk birleşiminde 569’ar örneği inceler. İki elin baş hizasının üzerine çıkmasını, orak ucunun takip konumunu, ön ayağın darbe sırasındaki konumunu, kesintisiz yer desteğini, kemik boylarını ve temas yönünü denetler. `overhead-test.mjs` el dönüşü ile göğüs ve baş çevresindeki açıklığı beş harekette tarar. `stagger-test.mjs` goblinin deri ağırlıklarının toplamını, adımını ve bacak hareketi sırasında en uzun üçgen kenarını sınar. Sonuçlar `test.txt` dosyasındadır.
 

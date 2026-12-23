@@ -23,7 +23,7 @@ import {cast,equip} from './rig.js'
 const $=k=>document.getElementById(k),V=(...p)=>new T.Vector3(...p),buttons=id=>Array.from($(id).querySelectorAll('button'))
 const flags={helm:'Miğfer',collar:'Atkı',shoulder:'Omuzluk',chest:'Göğüslük',arms:'Kolluk',gloves:'Eldiven',belt:'Kemer',skirt:'Eteklik',pants:'Pantolon',boots:'Botlar',cape:'Pelerin'}
 const dress=(on=true)=>Object.fromEntries(Object.keys(flags).map(k=>[k,on]))
-const initial=()=>({classic:false,scan:true,capture:true,heavy:true,...dress(),helm:false,race:0,fire:true,enemy:false,shield:false,armor:0,sex:0,weapon:0,tint:0,hair:0,beard:true})
+const initial=()=>({classic:false,scan:true,capture:true,pull:1,heavy:true,...dress(),helm:false,race:0,fire:true,enemy:false,shield:false,armor:0,sex:0,weapon:0,tint:0,hair:0,beard:true})
 let state=initial()
 const audit=window.__audit
 async function init(){
@@ -256,7 +256,7 @@ async function init(){
    if(action===1)$('phase').textContent=poseU<.213?'Baş üstü':poseU<.397?'İndiriş':poseU<.638?'Ters kesiş':poseU<.768?'Yüklenme':poseU<.911?'Bitiriş':'Toparlanma'
    if(action===4&&poseU>.48)$('phase').textContent=poseU<.664?'Baş üstü':poseU<.852?'İndiriş':'Toparlanma'
   }
-  if(action===1&&!chain&&state.weapon===0&&state.heavy&&idx<6)$('phase').textContent=poseU<.181?'Yüklenme':poseU<.339?'Kaldırış':poseU<.454?'İndiriş':poseU<.635?'Takip':'Garda dönüş'
+  if(action===1&&!chain&&state.weapon===0&&state.heavy&&idx<6)$('phase').textContent=poseU<.181?'Yüklenme':poseU<.339?(state.capture&&state.pull&&poseU>.241?'Geri çekiş':'Kaldırış'):poseU<.454?'İndiriş':poseU<.635?'Takip':'Garda dönüş'
   if(event&&clock.age<event.hold+.057)$('phase').textContent=event.kind==='shield'?'Kalkan darbesi':'Temas'
   if(idx===1&&!manualLens){
    // Keep the inspection lens at the same offset as the head lowers into a strike.
@@ -319,7 +319,13 @@ async function init(){
  ctrl.addEventListener('change',schedule)
  const pick=(id,i)=>buttons(id).forEach((b,j)=>toggle(b,j===i))
  function toggle(el,on){el.classList.toggle('on',!!on);el.setAttribute('aria-pressed',!!on)}
+ const pullLevels=[['oldPull',0],['halfPull',.5],['fullPull',1]]
+ function showPull(){
+  $('pullBar').hidden=idx>5||idx===4||duel!==null||state.weapon!==0||!state.heavy||!state.capture
+  for(const [id,value] of pullLevels)toggle($(id),value===state.pull)
+ }
  function apply(){
+  showPull()
   $('strike').hidden=idx>5||state.weapon===3||idx===4
   const motionButton=$('source'),faceButton=$('scan')
   motionButton.hidden=state.weapon!==0||!state.heavy||duel!==null
@@ -395,6 +401,13 @@ async function init(){
    const ratio=Math.max(1,1.43/c.aspect),m=mobile()
    const extra=[[.151,1.51,.18,7.39,0,-.318],[0,3.162,2.72,12.86,-.947,.526],[0,.78,.079,4.247,-.349,.176],[-1.94,3.509,-1.301,Math.max(19.8,54/c.aspect),-.085,2.74]]
    if(sc&&duel===null)extra[0]=[.064,sex?1.224:1.268,.107,m?6.12:sex?5.98:6.22,.244,-.49]
+   // In portrait the extended hook reaches beyond the old left edge.
+   // Keep the whole swing in frame without moving the user-controlled orbit.
+   if(sc&&idx===5&&duel===null&&m&&state.heavy&&state.capture){
+    const narrow=1-T.MathUtils.smoothstep(c.aspect,.58,1.04)
+    extra[0][0]-=.107*narrow
+    extra[0][3]*=1+.145*narrow
+   }
    const [tx,ty,tz,ds,ang,ht]=extra[idx-5]
    const distance=idx===8?ds:ds*(m?Math.max(1.06,(idx===5?.926:idx===6?1.163:.735)/c.aspect):idx===5?ratio:1)
    ctrl.target.set(tx,ty,tz);c.position.copy(ctrl.target).add(V(Math.sin(ang)*distance,ht,Math.cos(ang)*distance))
@@ -450,7 +463,7 @@ async function init(){
  r.domElement.onpointerdown=()=>{$('rack').classList.remove('open');$('drawer').textContent='Teçhizat'}
  function endDuel(){
   duel=null;state.chain=null;u=action=queued=0;history.length=0
-  $('source').hidden=state.weapon!==0||!state.heavy
+  showPull();$('source').hidden=state.weapon!==0||!state.heavy
   toggle($('duel'),false);$('duel').lastChild.textContent=' Düello'
   pick('battle',-1)
  }
@@ -498,6 +511,23 @@ async function init(){
   }catch(err){$('message').textContent=err.message.slice(0,150)}
   e.target.value=''
  }
+ // Hold time and camera fixed when comparing different wind-up lengths.
+ const peak=()=>{
+  if($('pullBar').hidden)return
+  if(idx!==0&&idx!==5)frame(5)
+  rotate(false);pause(true)
+  action=chosen=1;u=.304;queued=0;history.length=0
+  pick('battle',0);buttons('battle').forEach(b=>b.classList.remove('queued'))
+  schedule()
+ }
+ $('peak').onclick=peak
+ for(const [id,value] of pullLevels)$(id).onclick=()=>{
+  if($('pullBar').hidden)return
+  state.pull=value;showPull();history.length=0
+  if(action!==1)peak()
+  else if(!paused){u=0;queued=0}
+  schedule()
+ }
  $('source').onclick=()=>{
   if(state.weapon!==0||duel!==null||!state.heavy)return
   state.capture=!state.capture
@@ -520,7 +550,7 @@ async function init(){
  $('loop').onclick=()=>{toggle($('loop'),looping=!looping);if(looping&&!action)play(chosen)}
  $('time').oninput=e=>{if(idx===4)frame(0);pause(true);if(duel!==null){duel=+e.target.value/1000;schedule();return}action=chosen;pick('battle',action-1);u=+e.target.value/1000;queued=0;schedule()}
  buttons('battle').forEach((b,i)=>b.onclick=()=>play(i+1))
- window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyC')$('source').click();if(e.code==='KeyB')$('scan').click();if(e.code==='KeyV')$('take').click();if(e.code==='KeyM')$('audio').click();if(e.key==='5')startDuel();if(e.code==='KeyQ')$('quality').click();if(['1','2','3','4'].includes(e.key))play(+e.key);if(e.code==='Space'){e.preventDefault();pause(!paused)}})
+ window.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;if(e.code==='KeyP')peak();if(e.code==='KeyG')$(state.pull?'oldPull':'fullPull').click();if(e.code==='KeyC')$('source').click();if(e.code==='KeyB')$('scan').click();if(e.code==='KeyV')$('take').click();if(e.code==='KeyM')$('audio').click();if(e.key==='5')startDuel();if(e.code==='KeyQ')$('quality').click();if(['1','2','3','4'].includes(e.key))play(+e.key);if(e.code==='Space'){e.preventDefault();pause(!paused)}})
  $('reset').onclick=()=>{endDuel();state=initial();queued=0;chosen=1;looping=slow=false;toggle($('loop'),false);toggle($('slow'),false);for(const k of Array.from(stack.entries.keys()))stack.clear(k);list();t=u=action=0;pick('battle',-1);rotate(false);pause(false);frame(5)}
  const changeMode=()=>{
   clean=!clean

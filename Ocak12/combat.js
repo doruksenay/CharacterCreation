@@ -316,7 +316,7 @@ function clipMotion(st,action,u){
 export function motion(st,action,u){
  if(powerMode(st)&&(action===0||action===1)){
   const ready=overhead(action===0?0:u,spline)
-  return st.capture&&action===1?captured(u,ready,spline):ready
+  return st.capture&&action===1?captured(u,ready,spline,st.pull,st.sex):ready
  }
  const chain=st.chain
  if(st.weapon===3)return clipMotion(st,action,u)
