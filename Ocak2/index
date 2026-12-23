@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Kül Geçidi • Teçhizat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<style>
+:root{--gold:#eac18a;--line:#d7bf9554;--paper:#f2ebdc;--fade:#bec2bf;--gap:clamp(18px,3.3vw,70px)}
+*{box-sizing:border-box}
+body{margin:0;background:#141719;color:var(--paper);font:14px/1.4 system-ui,sans-serif;overflow:hidden;user-select:none}
+canvas,#stage,#veil{position:absolute;inset:0;touch-action:none}
+#veil{pointer-events:none;background:linear-gradient(90deg,#080b0ff0 0%,#0c0e1299 12%,transparent 32%,transparent 63%,#0b0d1191 81%,#090b10db),linear-gradient(transparent 78%,#08090eac)}
+main{position:absolute;inset:0;pointer-events:none}
+button,.tools,.rack{pointer-events:auto}
+button{font:inherit;color:var(--fade);padding:9px 13px;border:1px solid #dad1b732;background:#090d1155;cursor:pointer;transition:background .16s,color .16s}
+button:hover,button.on,button:focus-visible{color:#ffe2ad;background:#a9844b38;border-color:#cea7689c}
+button.on{background:#7655306b;color:#ffe2ac;border-color:#c89653}button:active{transform:translateY(1px)}
+header{position:absolute;left:var(--gap);top:6vh;text-shadow:0 2px 7px #0007}
+label,.label{display:block;color:var(--gold);font:600 10px/1.5 system-ui,sans-serif;letter-spacing:2.1px;text-transform:uppercase;margin:16px 0 7px}
+.brand{letter-spacing:6px;margin:0;color:var(--gold);font:600 11px system-ui}
+h1{font:normal clamp(42px,4.55vw,76px)/1.12 Georgia,serif;letter-spacing:-2px;margin:12px 0 6px}
+#sub{font-size:12px;color:#d6d4c9}
+.rack,.tools{position:absolute;top:50%;transform:translateY(-50%);display:flex;flex-direction:column}
+.tools{left:var(--gap);gap:2px;width:clamp(126px,12vw,180px)}
+.tools button{padding:10px 14px;border:0;border-left:1px solid #ddcba344;text-align:left;background:#0a0c101c}
+.tools button.on,.tools button:hover{border-color:var(--gold);background:linear-gradient(90deg,#d9b37137,transparent)}
+.rack{right:var(--gap);width:clamp(225px,18.8vw,310px);max-height:95%;overflow:auto;padding:4px 15px 17px;background:linear-gradient(120deg,#0d1115df,#10151ac7);border-block:1px solid var(--line);scrollbar-width:thin}
+.split,.slots{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+.split button,.slots button{font-size:13px;padding:7px 2px}
+#weapons{grid-template-columns:repeat(3,1fr)}
+.slots button{border:0;text-align:left;padding:6px 2px 6px 8px;font-size:12px}
+.slots button:before{content:"◇";display:inline-block;width:20px}
+.slots button.on{background:#ded4be17;color:#e1d8cc}
+.slots button.on:before{content:"◆";color:var(--gold);font-size:10px}
+#palette{display:flex;align-items:center;gap:10px;height:33px;margin-top:10px}
+#palette button{border-radius:50%;width:19px;height:19px;padding:0}
+#palette .on{outline:1px solid var(--gold);outline-offset:3px}
+#reset{margin-left:auto;color:#d9c9af;border:0;background:none;font-size:12px;padding:5px}
+#palette #reset{width:auto;height:auto}
+footer{position:absolute;left:var(--gap);bottom:4vh;display:flex;gap:6px;align-items:center}
+#battle{position:absolute;bottom:4vh;left:47%;transform:translateX(-50%);display:flex;gap:5px;white-space:nowrap}
+#battle button,footer button{background:#0e1016bd;padding:10px clamp(8px,1.12vw,23px);font-size:13px}
+#battle button.on,#battle button:hover,footer button.on{color:var(--gold);border-color:var(--gold)}
+#battle small{color:#e3be86;font-size:10px;margin-right:8px}
+#busy{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse,#2e342f,#12161b);color:var(--gold);letter-spacing:3px;font:19px Georgia}
+#busy[hidden],#drawer{display:none}
+#mobileClose{display:none}
+@media(max-height:680px){.rack{padding-bottom:9px}.label,label{margin:8px 0 4px}.tools button,.rack button{padding-block:4px}}
+@media(max-width:860px),(max-height:550px){
+#clean{display:none}#veil{background:linear-gradient(0deg,#08090fb8 0%,transparent 20%,transparent 81%,#05060ac9)}
+header{top:18px;left:18px}.brand{font-size:9px}h1{font-size:32px;margin:5px 0}#sub{display:none}
+#drawer{display:block;position:absolute;right:16px;top:19px;background:#0a0d12c9;color:var(--gold)}
+.rack{display:none;background:#0f1319f7;right:10px;top:64px;transform:none;max-height:calc(100% - 72px);width:min(300px,90vw);z-index:5}
+.rack.open{display:flex}.tools{top:auto;bottom:66px;left:50%;width:auto;transform:translateX(-50%);flex-direction:row;white-space:nowrap}
+.tools label,#battle small{display:none}.tools button{padding:6px 10px;font-size:12px;background:#11151b9e}
+footer,#battle{bottom:16px;gap:3px}footer{left:14px}#battle{left:auto;right:14px;transform:none}
+#battle button,footer button{font-size:12px;padding:8px}
+}
+@media(max-width:390px){footer{left:6px}#battle{right:6px}footer button,#battle button{font-size:11px;padding:8px 5px}.tools button{font-size:11px;padding:6px}}
+</style></head>
+<body>
+<div id="stage"></div><div id="veil"></div>
+<main>
+<header><div class="brand">KÜL GEÇİDİ</div><h1 id="title">Seren</h1><div id="sub"></div></header>
+<nav class="tools" id="angles"><label>İncele</label><button>Tam boy</button><button>Yüz</button><button>Zırh</button><button>Tutuş</button><button>Silah</button></nav>
+<button id="drawer">Teçhizat</button>
+<div class="rack" id="rack">
+<label>Karakter</label>
+<div class="split" id="sex"><button>Erkek</button><button>Kadın</button></div>
+<div class="split" style="margin-top:5px"><button id="hair">Saçı değiştir</button><button id="beard">Sakal</button></div>
+<label>Zırh seti</label><div class="split" id="armor"><button>Kül Nöbeti</button><button>Mercan</button></div>
+<label>Silah</label><div class="split" id="weapons"><button>Orak</button><button>Kılıç</button><button>Silahsız</button></div>
+<label>Parçalar</label>
+<div class="slots" id="slots"></div>
+<div class="split" style="margin-top:10px"><button id="strip">Tümünü çıkar</button><button id="dress">Tümünü giy</button></div>
+<div id="palette"><button style="background:#884a30" aria-label="Özgün renk"></button><button style="background:#384f69" aria-label="Lacivert"></button><button style="background:#37503c" aria-label="Yosun"></button><button style="background:#222529" aria-label="Füme"></button><button id="reset">Sıfırla</button></div>
+</div>
+<footer><button id="clean" title="Menüyü gizle (H). Çift tıklayarak geri dön.">Gizle</button><button id="spin">Döndür</button><button id="stop" title="Duraklat (Boşluk)">Duraklat</button></footer>
+<div id="battle"><button><small>1</small>Saldır</button><button><small>2</small>Savun</button><button><small>3</small>Geri çekil</button></div>
+</main><div id="busy">Kül Geçidi yükleniyor…</div>
+<script id="data" type="text/plain">PLACECAST</script><script id="meta" type="application/json">PLACEMETA</script>
+<script>PLACEJS</script></body></html>

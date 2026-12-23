@@ -1,0 +1,407 @@
+import * as T from 'three'
+const V=(...a)=>new T.Vector3(...a),Q=()=>new T.Quaternion(),X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1)
+const diff=(a,b)=>a.clone().sub(b),scaled=(a,t)=>a.clone().multiplyScalar(t),move=(a,q,b)=>a.clone().applyQuaternion(q).add(b)
+const rot=(x=0,y=0,z=0)=>Q().setFromEuler(new T.Euler(x,y,z,'YXZ')),align=(a,b)=>Q().setFromUnitVectors(a.clone().normalize(),b.clone().normalize())
+function frame(y,z){
+ y=y.clone().normalize()
+ let x=V().crossVectors(y,z).normalize()
+ return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,V().crossVectors(x,y)))
+}
+function palm(z,y){
+ z=z.clone().normalize()
+ let x=V().crossVectors(y,z).normalize()
+ return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,V().crossVectors(z,x),z))
+}
+function hinge(a,b,u,l,pole){
+ const n=diff(b,a),d=Math.max(.0001,n.length())
+ n.divideScalar(d)
+ const h=Math.min(u,(u*u+d*d-l*l)/(2*d))
+ return a.clone().addScaledVector(n,h).addScaledVector(pole.projectOnPlane(n).normalize(),Math.sqrt(Math.max(.00002,u*u-h*h)))
+}
+export async function cast(scene,desc,data,grain){
+ const f=([i,n])=>new Float32Array(data,i,n),u=([i,n])=>new Uint8Array(data,i,n),idx=([i,n])=>new Uint16Array(data,i,n)
+ const tex={}
+ await Promise.all(Object.entries(desc.tex).map(async ([name,raw])=>{
+  const blob=new Blob([u(raw)],{type:name.endsWith('.jpg')?'image/jpeg':'image/webp'}),url=URL.createObjectURL(blob)
+  const t=await new T.TextureLoader().loadAsync(url);URL.revokeObjectURL(url);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;tex[name]=t
+ }))
+ return desc.humans.map(({rest,parts},sex)=>{
+  const root=new T.Group(),face=new T.Group();scene.add(root);root.add(face);const mesh={},bones={},joints={}
+  for(const [k,ps] of Object.entries(rest))joints[k]=ps.map(p=>V(...p))
+  for(const k of desc.bones){const b=bones[k]=new T.Bone();b.name=k;root.add(b)}
+  const skeleton=new T.Skeleton(Object.values(bones));skeleton.calculateInverses()
+  const filters=[]
+  for(const [name,w] of Object.entries(parts)){
+   const g=new T.BufferGeometry(),a=(k,x,n)=>g.setAttribute(k,new T.BufferAttribute(x,n))
+   a('position',f(w.p),3);a('normal',f(w.n),3);a('uv',f(w.uv),2)
+   const index=idx(w.index);g.setIndex(new T.BufferAttribute(index.slice(),1))
+   if(w.ao){let col=new Float32Array(w.ao[1]*3);f(w.ao).forEach((v,i)=>col.fill(v,3*i,3*i+3));a('color',col,3)}
+   if(w.blink){g.morphAttributes.position=[new T.BufferAttribute(f(w.blink),3)];g.morphTargetsRelative=true}
+   if(w.ids){a('skinIndex',u(w.ids),4);a('skinWeight',f(w.wt),4)}
+   const eye=name==='eye',skin=name==='skin',hair=!w.ids&&!eye
+   let m=new T.MeshStandardMaterial({map:tex[w.tex],vertexColors:!!w.ao,roughness:eye?.19:skin?.54:hair?.63:.81,side:skin?T.FrontSide:T.DoubleSide,alphaTest:hair?.35:0})
+   m.name=name
+   if(hair){m.alphaToCoverage=true;m.alphaTest=.23
+    if(['brow','lash','beard','mustache'].includes(name)){m.transparent=true;m.depthWrite=false;m.alphaToCoverage=false;m.alphaTest=.027}
+    if(['hair','alt'].includes(name)){
+     m.bumpMap=m.map;m.bumpScale=.0021;m.roughness=.77
+     m.onBeforeCompile=s=>{
+      s.uniforms.strand={value:grain}
+      s.fragmentShader='uniform sampler2D strand;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+       float hairR=texture2D(strand,vMapUv*vec2(4.2,.036)).r;
+       diffuseColor.rgb*=.58+.85*hairR;`)
+     }
+    }
+    m.color.set(({hair:0x79503d,alt:0x805439,brow:0x613928,lash:0x402a20,beard:0x865640,mustache:0x704630})[name]);m.shadowSide=T.DoubleSide}
+   if(eye){
+    m.emissiveMap=m.map;m.emissive.set(0xffeddb);m.emissiveIntensity=.115;m.roughness=.213;m.envMapIntensity=1.03
+    m.map.center.set(.5,.5)
+    m.onBeforeCompile=s=>{
+     s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+     vec2 q=vMapUv-vec2(vMapUv.x+vMapUv.y>1.?.708:.292);
+     float sheen=1.-smoothstep(.004,.012,length(q-vec2(-.039,.029)));
+     float sheenB=1.-smoothstep(.002,.005,length(q-vec2(-.023,.039)));
+     outgoingLight=mix(outgoingLight,vec3(dot(outgoingLight,vec3(.212,.713,.075))),.44);
+     outgoingLight+=vec3(1.74,1.58,1.34)*(sheen+sheenB*.82);
+     #include <opaque_fragment>`)
+    }
+    const uv=g.attributes.uv
+    for(let i=0;i<uv.count;i++){let x=uv.getX(i),y=uv.getY(i),c=x+y>1?.708:.292
+     uv.setXY(i,(x-c)*1.11+c,(y-c)*1.11+c)
+    }
+   }
+   if(skin){
+    m.color.set(sex?0xe6cdbc:0xc3b1a4);m.bumpMap=m.map;m.bumpScale=.00078
+    m.onBeforeCompile=s=>{
+     s.uniforms.micro={value:grain}
+     s.uniforms.socket={value:joints['eye.L'][0]}
+     s.vertexShader='varying vec3 alongSkin;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nalongSkin=position;')
+     s.fragmentShader='uniform sampler2D micro;uniform vec3 socket;varying vec3 alongSkin;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+     vec3 cheek=alongSkin-vec3(0.,socket.y,socket.z);
+     float n=texture2D(micro,vMapUv*4.).r;
+     vec2 d=vec2(cheek.x,cheek.y);
+     float faceZone=smoothstep(-.065,-.006,cheek.z)*(1.-smoothstep(.049,.073,abs(d.x)));
+     float ridge=1.-smoothstep(.004,.026,abs(cheek.y+.021));
+     float redness=faceZone*ridge*.79;
+     vec2 samplePos=d*265.+vec2(31.44,67.72);
+     vec3 mark=texture2D(micro,(floor(samplePos)+.5)/512.).rgb;
+     float speck=(1.-smoothstep(.016,.243,length(fract(samplePos)-mix(vec2(.21),vec2(.79),mark.gb))))*smoothstep(.775,.996,mark.r);
+     float fleck=texture2D(micro,vMapUv*1.7).g;
+     diffuseColor.rgb*=vec3(1.036,.99,.949)*(1.+(n-.5)*.129+(fleck-.5)*.077);
+     diffuseColor.rgb*=mix(vec3(1.),vec3(1.032,.851,.808),redness);
+     diffuseColor.rgb*=1.-vec3(.463,.66,.701)*speck*redness;
+     float scarCoord=abs(d.x-.043+d.y*.445+.00041*(fleck-.5));
+     float seg=smoothstep(-.036,-.024,d.y)*(1.-smoothstep(-.014,-.009,d.y))*faceZone;
+     float line=(1.-smoothstep(.00012,.00071,scarCoord))*seg;
+     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.27,1.04,.99),line);
+     `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+     roughnessFactor=clamp(.38+n*.245-redness*.05,.32,.65);`)
+    }
+   }
+   if(['shirt','short','pants'].includes(name)){
+    m.bumpMap=m.map;m.bumpScale=.0015;m.color.set(({shirt:0x514b43,short:0x302d2a,pants:0x675954})[name])
+    m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    float luma=dot(diffuseColor.rgb,vec3(.26,.52,.22));diffuseColor.rgb=vec3(.009,.007,.006)+luma*vec3(1.,.845,.74);`)}
+   }
+   if(['shirt','skin','short','pants'].includes(name)){
+    const pos=g.attributes.position
+    const orig=pos.array.slice(),chest=sex?1.364:1.483,knee=sex?.479:.55
+    filters.push(st=>{
+     pos.array.set(orig)
+     for(let i=0;i<pos.count;i++){
+      let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
+      if(name==='shirt'){
+       const tail=1.-T.MathUtils.smoothstep(y,chest-.428,chest-.312)
+       x*=1-.235*tail;z*=1-.49*tail;pos.setXYZ(i,x,y,z)
+      }
+      if(st.chest&&(name==='shirt'||name==='skin')&&y>chest-.55&&y<chest+.068){
+       let factor=(1-T.MathUtils.smoothstep(Math.abs(x),.136,.210))*(1-T.MathUtils.smoothstep(y,chest-.025,chest+.067))
+       pos.setXYZ(i,x*(1-.16*factor),y,z*(1-.41*factor))
+      }
+      if(st.boots&&name==='pants'){
+       const k=T.MathUtils.smoothstep(y,knee-.017,knee+.125)
+       let x0=Math.sign(x)*(sex?.136:.162)
+       pos.setXYZ(i,x0+(x-x0)*(.51+.49*k),y,.016+(z-.016)*(.51+.49*k))
+      }
+     }
+     pos.needsUpdate=true
+    })
+   }
+   const o=mesh[name]=w.ids?new T.SkinnedMesh(g,m):new T.Mesh(g,m)
+   o.name=name;o.frustumCulled=false;o.castShadow=o.receiveShadow=true;if(eye||name==='lash'||name==='brow')o.castShadow=false
+   if(w.ids){root.add(o);o.bind(skeleton,new T.Matrix4())}else face.add(o)
+   if(name==='hair'||name==='alt'){
+    const strands=[],points=g.attributes.position,centre=joints.head[0].clone().add(V(0,.051,-.015))
+    let seed=53
+    const next=()=>((seed=Math.imul(1103515245,seed)+12345>>>0)/4294967296)
+    for(let h=0;h<1330;h++){
+     const start=V().fromBufferAttribute(points,Math.floor(next()*points.count)),off=diff(start,centre)
+     if(off.y<-.081||off.length()<.086)continue
+     let root=start.clone(),n=off.normalize()
+     let tangent=V((next()-.5)*.6,-.51-next()*.48,-.5).projectOnPlane(n).normalize()
+     const size=sex?.01+next()*.037:.005+next()*.018,fuzz=.0006+next()**3*(sex?.005:.003)
+     for(let j=1;j<=6;j++){
+      let t=j/6,q=start.clone().addScaledVector(tangent,size*t).addScaledVector(n,Math.sin(t*Math.PI)*fuzz-.014*t*t)
+      strands.push(...root.toArray(),...q.toArray());root=q
+     }
+    }
+    const fine=new T.BufferGeometry();fine.setAttribute('position',new T.Float32BufferAttribute(strands,3))
+    const wisps=new T.LineSegments(fine,new T.LineBasicMaterial({color:0x291a14,transparent:true,opacity:.23,depthWrite:false}))
+    o.add(wisps)
+   }
+   if(w.zone){
+    let zones=u(w.zone)
+    filters.push(st=>{
+     let hide=[false,st.pants,st.boots||st.pants,st.helm,st.gloves,st.gloves]
+     if(name==='pants')hide[2]=st.boots
+     let dst=new Uint16Array(index.length),n=0
+     for(let i=0;i<zones.length;i++)if(!hide[zones[i]]){dst[n++]=index[3*i];dst[n++]=index[3*i+1];dst[n++]=index[3*i+2]}
+     g.index.array.set(dst);g.index.needsUpdate=true;g.setDrawRange(0,n)
+    })
+   }
+  }
+  // Use the same articulated fingers for a relaxed leather glove and a free hand.
+  const handGeo=mesh.skin.geometry.clone(),zones=u(parts.skin.zone),orig=idx(parts.skin.index)
+  let handMaterial=new T.MeshStandardMaterial({vertexColors:true,color:0x3b241c,roughness:.63})
+  for(let i=0;i<2;i++){
+   const geo=handGeo.clone();geo.setIndex(Array.from(orig).filter((_,k)=>zones[Math.floor(k/3)]===4+i))
+   const o=mesh['mitten'+i]=new T.SkinnedMesh(geo,handMaterial);root.add(o);o.bind(skeleton,new T.Matrix4());o.frustumCulled=false;o.castShadow=o.receiveShadow=true
+  }
+  const update=st=>{
+   root.visible=sex===st.sex;if(!root.visible)return
+   face.visible=!st.helm;mesh.hair.visible=!st.hair;mesh.alt.visible=!!st.hair
+   if(mesh.mustache)mesh.mustache.visible=mesh.beard.visible=st.beard
+   mesh.pants.visible=st.pants;mesh.short.visible=!st.pants
+   mesh.mitten0.visible=st.gloves&&st.weapon===2;mesh.mitten1.visible=st.gloves&&st.weapon!==0
+   filters.forEach(fn=>fn(st))
+  }
+  return {root,mesh,bones,joints,face,update}
+ })
+}
+function at(o,q,p,orig=V(),sx=1,sy=sx,sz=sx){
+ o.quaternion.copy(q);o.scale.set(sx,sy,sz);o.position.copy(orig).multiply(o.scale).applyQuaternion(q).negate().add(p)
+}
+function sample(keys,u){
+ let j=1;while(j<keys.length-1&&u>keys[j][0])j++
+ let a=keys[j-1],b=keys[j],t=T.MathUtils.clamp((u-a[0])/(b[0]-a[0]),0,1)
+ const d=b[0]-a[0],prev=keys[j-2],next=keys[j+1]
+ return a.slice(1).map((v,i)=>{
+  const slope=(a,b,c)=>{const l=(b[i+1]-a[i+1])/(b[0]-a[0]),r=(c[i+1]-b[i+1])/(c[0]-b[0]);return l*r>0?2*l*r/(l+r):0}
+  return T.MathUtils.lerp(v,b[i+1],t*t*(3-2*t))+d*t*(1-t)*((1-t)*(prev?slope(prev,a,b):0)-t*(next?slope(a,b,next):0))
+ })
+}
+export function equip(scene,gltf){
+ let assets=gltf.scene.children[0].children.slice(),gear=new T.Group(),solo=new T.Group()
+ scene.add(gear,solo)
+ const find=k=>assets.find(o=>o.name.startsWith(k))
+ const sword=find('W1'),reap=find('W2'),other=find('G1').clone()
+ other.name='G2';assets.push(other)
+ const single=[reap,sword].map(o=>{let a=o.clone();at(a,Q(),V(),V(),.25);solo.add(a);return a})
+ for(let a of assets){
+  if(/^A3/.test(a.name))continue
+  if(/^M|^12/.test(a.name)){
+   a.updateMatrix()
+   a.traverse(o=>{if(o.isMesh)o.geometry.applyMatrix4(a.matrix)})
+  }
+  gear.add(a);a.rotation.set(0,0,0);a.position.set(0,0,0);a.scale.setScalar(.25)
+  if(a.name.startsWith('A1')){
+   const s=a.name.endsWith('-1')?-1:1
+   let shoulder=V(s*1.091,5.873,0),el=V(s*1.328,4.69,.03),axis=diff(el,shoulder),n=axis.clone().normalize()
+   a.traverse(o=>{if(!o.isMesh)return
+    const g=o.geometry.clone(),p=g.attributes.position
+    g.translate(...shoulder.clone().negate().toArray());g.applyQuaternion(align(n,Y))
+    for(let i=0;i<p.count;i++){
+     const taper=1.-T.MathUtils.smoothstep(p.getY(i),axis.length()*.932,axis.length()*1.084)
+     p.setXYZ(i,p.getX(i)*taper,Math.min(axis.length()*.974,p.getY(i)),p.getZ(i)*taper)
+    }
+    o.geometry=g
+   })
+  }
+  if(a.name.startsWith('L1')){
+   const base=new T.Bone(),cap=new T.Bone(),sk=new T.Skeleton([base,cap]),parts=[]
+   gear.add(base,cap);a.userData.cap=cap;a.userData.base=base
+   a.traverse(o=>{if(o.isMesh)parts.push(o)})
+   for(let o of parts){
+    o.visible=false;if(o.material.name==='Mantle')continue
+    const g=o.geometry.clone();g.scale(.25,.25,.25)
+    let p=g.attributes.position,w=new Float32Array(4*p.count),ids=new Uint16Array(4*p.count)
+    for(let i=0;i<p.count;i++){
+     let k=T.MathUtils.smoothstep(p.getY(i),.103,.467)
+     ids[i*4+1]=1;w[i*4]=1-k;w[i*4+1]=k
+    }
+    g.setAttribute('skinIndex',new T.BufferAttribute(ids,4));g.setAttribute('skinWeight',new T.BufferAttribute(w,4))
+    let b=new T.SkinnedMesh(g,o.material);b.frustumCulled=false;b.bind(sk,new T.Matrix4());a.add(b)
+   }
+   a.scale.setScalar(1)
+  }
+ }
+ const slot={H1:'helm',H2:'chest',K1:'chest',K2:'belt',K3:'shoulder',K4:'collar',K5:'shoulder',K6:'skirt',M02:'chest',M03:'chest',M04:'belt',M05:'shoulder',M07:'skirt',A1:'arms',A2:'arms',L1:'boots',G1:'gloves',G2:'gloves','12':'cape'}
+ function select(st){
+  for(let a of gear.children){
+   if(a.isBone)continue
+   let name=a.name,id=name.match(/^([A-Z]?\d+)/)?.[0],on=!!st[slot[id]]
+   if(id[0]==='K'&&st.armor&&id!=='K4'||id[0]==='M'&&!st.armor)on=false
+   if(id==='G1'&&st.weapon===2||id==='G2'&&st.weapon!==0)on=false
+   if(id==='W1'||id==='W2')on=st.weapon===(id==='W1'?1:0)
+   a.visible=on
+  }
+  single.forEach((o,i)=>o.visible=i===st.weapon)
+ }
+ return {select,gear,solo,find}
+}
+// Each frame solves a wrist target in the shaft coordinate frame, then places the elbow on a two-bone arc.
+export function pose(actor,equipment,st,t,action,u){
+ const {mesh,bones,face,joints}=actor,{find}=equipment
+ const atBone=(key,origin,p,q)=>at(bones[key],q,p,origin)
+ const j=(key,i=0)=>joints[key][i]
+ const female=st.sex===1,sc=st.weapon===0,sw=st.weapon===1,F=female?.91:1
+ let breath=Math.sin(t*1.58),shift=Math.sin(.77*t),blink=Math.max(0,1-Math.abs((t+1.53)%4.77-2.3)/.114)
+ for(let o of [mesh.skin,mesh.lash,mesh.brow])o.morphTargetInfluences[0]=blink*.91
+ let cut=action===1,block=action===2,dodge=action===3
+ const [coil,duck,lean,step]=sample(cut?[[0,0,0,0,0],[.29,sc?.6:-.59,.064,-.09,-.054],[.6,sc?-.55:.62,.104,.192,.088],[.74,sc?-.48:.51,.095,.16,.076],[1,0,0,0,0]]:block?[[0,0,0,0,0],[.25,-.28,.09,.07,-.025],[.69,-.27,.085,.066,-.025],[1,0,0,0,0]]:dodge?[[0,0,0,0,0],[.39,-.4,.18,-.16,-.143],[.6,-.35,.15,-.15,-.112],[1,0,0,0,0]]:[[0,0,0,0,0],[1,0,0,0,0]],u)
+ const actionLevel=Math.sin(Math.PI*u),base=j('spine05'),hip=base.clone().add(V(.026+.008*shift+step*.34,-.016-duck*.76+.002*breath,-.019+step)),hq=rot(.018,-.165+coil*.37,.022+shift*.009)
+ const hipRest=p=>move(diff(p,base),hq,hip)
+ const waist=V(0,base.y+.092,0),hingeP=hipRest(waist)
+ const cq=rot(.025+.009*breath+lean,(sw?-.24:sc?-.13:-.12)+coil+.02*shift,-.052+.018*shift+(dodge?.11*actionLevel:0))
+ const torso=p=>move(diff(p,waist),cq,hingeP)
+ atBone('hips',base,hip,hq);atBone('chest',waist,hingeP,cq)
+ const neck=j('neck01'),nPos=torso(neck),nq=rot(.001+lean*.4,.04+coil*.34,-.024+.017*shift)
+ const head=j('head'),hPos=move(diff(head,neck),nq,nPos)
+ let look=rot(.094+.015*Math.sin(t*.94)-.09*actionLevel,-.248+.077*Math.sin(t*.64)+coil*.16,.022+.016*shift)
+ atBone('neck',neck,nPos,nq);atBone('head',head,hPos,look);at(face,look,hPos,head)
+ let width=female?.86:.986,depth=female?.94:.995
+ const ref=(y)=>V(0,base.y+(y-.998)*F,female?-.008:.008)
+ const armor=(key,y,wide=width,deep=depth,turn=cq)=>at(find(key),turn,torso(ref(y)),V(0,y*4,0),wide*.25,F*.25,deep*.25)
+ for(let k of ['K1','M02','M03'])armor(k,1.19)
+ for(let k of ['H2','K4'])armor(k,1.54,width,depth)
+ armor('K5',1.48,width,depth)
+ armor('12',1.47,width,depth,cq.clone().multiply(rot(.02+.029*Math.sin(1.94*t)-lean*.5,.048*shift,.023*breath)))
+ for(let k of ['K2','K6','M04','M07']){
+  let skirt=k==='K6'||k==='M07'
+  let q=hq.clone().slerp(cq,skirt?.21:.54)
+  if(skirt)q.multiply(rot(-.029-.05*actionLevel,0,.017*Math.sin(1.87*t)))
+  at(find(k),q,hipRest(ref(1)),V(0,4,0),.262*(female?.98:1),F*.25,.274)
+ }
+ at(find('H1'),look,hPos,V(0,6.778,.072),.244)
+ let center,axis,toolQ,roll=0
+ if(sc){
+  const home=[0,.011,1.168,.346,.815,.57,.195,.08]
+  const path=cut?[[.31,.074,1.365,.354,.423,.868,-.13,.43],[.477,0,1.286,.464,.49,.426,.88,-.22],[.665,-.09,1.045,.36,.76,-.45,.54,-.53],[.78,-.092,1.041,.355,.88,-.37,.37,-.415]]:block?[[.23,-.034,1.354,.388,.6,.75,.157,.26],[.72,-.029,1.336,.389,.58,.77,.16,.26]]:[]
+  const [x,y,z,dx,dy,dz,r]=sample([home,...path,[1,...home.slice(1)]],u)
+  center=V(x*F+.011*shift,base.y+(y-.998)*F-duck*.77+.007*breath,z*F+step*.7)
+  axis=V(dx,dy+.014*breath,dz).normalize();roll=r
+  toolQ=frame(axis,Z).multiply(rot(0,roll,0))
+
+ }else if(sw){
+  const home=[0,-.314,.964,.203,-.406,-.742,.578,.07]
+  const path=cut?[[.29,-.393,1.469,.232,-.498,.794,-.16,.52],[.44,-.262,1.389,.436,-.31,.656,.88,.31],[.62,.077,1.121,.452,.786,-.289,.74,-.11],[.75,.094,1.05,.374,.843,-.447,.55,-.21]]:block?[[.25,-.243,1.11,.356,.59,.807,.13,.19],[.67,-.225,1.099,.352,.63,.786,.12,.17]]:[]
+  const [x,y,z,dx,dy,dz,r]=sample([home,...path,[1,...home.slice(1)]],u)
+  center=V(x*F,base.y+(y-.998)*F-duck*.59+.005*breath,z*F+step*.56)
+  axis=V(dx,dy,dz).normalize();roll=r
+  toolQ=frame(axis,Z).multiply(rot(0,roll,0))
+ }
+ function solveGrip(s,a,upper,lower){
+   let e,w,palmQ,handle=center.clone().addScaledVector(axis,sc?s*.225:0)
+   const up=axis
+   let pole=V(s*.548,-.63,-.84).applyQuaternion(cq)
+   e=hinge(a,handle,upper,lower+.084,pole.clone())
+   for(let i=0;i<4;i++){
+    let forward=diff(handle,e).normalize()
+    let projected=forward.clone().projectOnPlane(up).normalize()
+    if(sw&&axis.y<-.26)projected.addScaledVector(forward,.24)
+    palmQ=frame(up,projected)
+    w=move(V(s*.013,0,-.076*F),palmQ,handle)
+    e=hinge(a,w,upper,lower,pole.clone())
+   }
+   return {handle,e,w,palmQ}
+ }
+ // Project into the common reachable volume without changing grip spacing.
+ if(center){
+  for(let k=0;k<7;k++){
+   for(let sign of (sc?[-1,1]:[-1])){
+    const side=sign<0?'.R':'.L',sh=j('upperarm01'+side),lc=j('lowerarm01'+side),a=torso(sh)
+    const upper=sh.distanceTo(lc),lower=lc.distanceTo(j('wrist'+side))
+    const {w}=solveGrip(sign,a,upper,lower),reach=diff(w,a),over=reach.length()-(upper+lower)*.961
+    if(over>.00001)center.addScaledVector(reach.normalize(),-over)
+   }
+  }
+  at(find(sc?'W2':'W1'),toolQ,center,V(),.25)
+ }
+ const grips=[]
+ for(let s of [-1,1]){
+  const side=s<0?'.R':'.L',p=k=>j(k+side)
+  const H=p('upperleg01'),K=p('lowerleg01'),A=p('foot'),hipJ=hipRest(H)
+  let ankle=V((s<0?-.165:.152)*F,A.y+(st.boots?.018:0),s*.089-.022)
+  const knee=hinge(hipJ,ankle,H.distanceTo(K),K.distanceTo(A),V(s*.19,0,1))
+  atBone('thigh'+side,H,hipJ,align(diff(K,H),diff(knee,hipJ)))
+  atBone('calf'+side,K,knee,align(diff(A,K),diff(ankle,knee)))
+  atBone('foot'+side,A,ankle,rot(0,s*.19))
+  const boot=find('L1_Greave_'+s)
+  at(boot.userData.base,rot(0,s*.21),V(ankle.x,.001,ankle.z),V(0,.0055,0),F)
+  at(boot.userData.cap,rot(.03,s*.2),knee,V(0,.5,.004),F)
+  const sleeve=find('A1_Sleeve'+s)
+  let shoulder=p('upperarm01'),el=p('lowerarm01'),wr=p('wrist')
+  let upper=el.distanceTo(shoulder),lower=el.distanceTo(wr)
+  const armed=sc||sw&&s<0
+  let a=torso(shoulder),e,w,handQ,handle,palmQ
+  if(armed){
+   ;({handle,e,w,palmQ}=solveGrip(s,a,upper,lower))
+   grips.push(handle)
+   let glove=find(s<0?'G1':'G2')
+   at(glove,palmQ,handle,V(),s<0?.245:-.245,.245,.245)
+   let from=palm(diff(p('finger3-1'),wr),diff(p('finger2-1'),p('finger5-1')))
+   handQ=palmQ.clone().multiply(from.invert())
+  }else{
+   let open=st.shoulder?.117:.082
+   const ready=action===1&&!sw?Math.sin(u*Math.PI)**2:action===2?actionLevel:0
+   let free=V(s*(open+.011*shift)+.016,-(upper+lower-.048),.095+.016*breath)
+   free.lerp(V(s*.014,-.145,.372),ready)
+   if(cut&&st.weapon===2&&s<0)free.lerp(V(.087,-.038,upper+lower-.023),Math.sin(Math.PI*Math.min(1,Math.max(0,(u-.28)/.49)))**2)
+   if(free.length()>(upper+lower)*.978)free.setLength((upper+lower)*.978)
+   w=move(free,cq,a)
+   e=hinge(a,w,upper,lower,V(.29*s,-.23,-1).applyQuaternion(cq))
+   let dir=diff(w,e).normalize().lerp(V(-s*.067,-1,.135),.52*(1-ready))
+   const rest=palm(diff(p('finger3-1'),wr),diff(p('finger2-1'),p('finger5-1')))
+   palmQ=palm(dir,V(.26*s,.81*ready,1-ready))
+   handQ=palmQ.clone().multiply(rest.invert())
+  }
+  at(sleeve,align(Y,diff(e,a)),a,V(),.233*F,a.distanceTo(e)/1.21,.231*F)
+  let uq=align(diff(el,shoulder),diff(e,a)),fq=align(diff(wr,el),diff(w,e))
+  atBone('arm'+side,shoulder,a,uq);atBone('fore'+side,el,e,fq);atBone('hand'+side,wr,w,handQ)
+  for(let i=1;i<=5;i++){
+   let joint,desired
+   for(let k=1;k<4;k++){
+    const key='finger'+i+'-'+k+side,origin=j(key),bone=diff(j(key,1),origin)
+    if(k===1){
+     joint=move(diff(origin,wr),handQ,w)
+     if(armed&&i>1)joint=move(V(s*.025,(3.48-i)*.020,.012),palmQ,handle)
+    }
+    if(armed){
+     const targets=i>1?[[s*.006,0,.033],[-s*.026,0,.014],[-s*.021,0,-.018]]:[[0,.045,-.024],[-s*.03,.032,-.016],[-s*.033,.004,.002]]
+     let target=V(...targets[k-1]);if(i>1)target.y=(3.48-i)*.020
+     desired=move(target,palmQ,handle)
+    }else{
+     const bend=(.32+.095*(i-2)+.05*Math.sin(t*1.36))+(block||cut&&!sw?.43*actionLevel:0)
+     let d=i===1?V(-s*.51,.34,.61):V(-s*Math.sin(bend*(k-.43)),(3.45-i)*.065,Math.cos(bend*(k-.43)))
+     desired=joint.clone().add(d.applyQuaternion(palmQ).setLength(bone.length()))
+    }
+    const q=align(bone.clone().applyQuaternion(handQ),diff(desired,joint)).multiply(handQ)
+    atBone(key,origin,joint,q);joint=desired
+   }
+  }
+  const origEl=V(s*.332,1.1725,.0075),origH=s<0?V(-.409,1.0275,.349):V(.357,.82825,.114)
+  const old=diff(origH,origEl),oldLen=old.length()-.076
+  const br=find('A2_Armour'+s)
+  const armScale=e.distanceTo(w)/oldLen
+  if(!br.userData.adapted){
+   br.traverse(o=>{if(!o.isMesh)return
+    o.geometry=o.geometry.clone();o.geometry.translate(...scaled(origEl,-4).toArray());o.geometry.applyQuaternion(align(old,Y))
+   });br.userData.adapted=true
+  }
+  at(br,align(Y,diff(w,e)),e,V(),.218*F,armScale*.25,.218*F)
+  const pivot=torso(V(s*.226*width,ref(1.473).y,.002))
+  const mantle=cq.clone().slerp(align(V(0,-1,0),diff(e,a)),.32)
+  for(let id of ['K3_Mantle_','M05_Mantle_'])at(find(id+s),mantle,pivot,V(s*.904,5.892,0),.25*width,F*.25,depth*.25)
+ }
+ return {head:hPos,center,grips,hand:j('wrist.R').clone().applyQuaternion(bones['hand.R'].quaternion).add(bones['hand.R'].position)}
+}
