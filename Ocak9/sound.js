@@ -4,6 +4,7 @@ export function pulse(e,air=false){
  const samples=new Float32Array(Math.floor(rate*(air?.142:.531)))
  let seed=(23+e.j)*187,low=0,prev=0,wind=0
  const hard=e.kind!=='fist',pitch=e.kind==='shield'?109:e.kind==='hook'?128:161
+ const chop=e.kind==='hook'&&e.dir[1]<-.48
  const amp=Math.min(1,Math.sqrt(e.J/29))
  const tau=2*Math.PI
  for(let i=0;i<samples.length;i++){
@@ -13,14 +14,15 @@ export function pulse(e,air=false){
   wind+=.03*(low-wind)
   if(air){
    const x=t/.142
-   samples[i]=.57*amp*(low-wind)*Math.sin(Math.PI*x)**1.7*x
+   samples[i]=(chop?.83:.57)*amp*(low-wind)*Math.sin(Math.PI*x)**1.7*x
    continue
   }
   const pop=(n-prev)*.232*Math.exp(-t*168)+low*Math.exp(-t*32)
   const thud=.61*Math.sin(tau*(61*t+1.6*(1-Math.exp(-t*50))))*Math.exp(-15*t)
   const ring=hard?.1*(Math.sin(tau*pitch*7.1*t)+.54*Math.sin(tau*pitch*11.3*t))*Math.exp(-t*13):0
+  const body=chop?.33*Math.sin(tau*49*t)*Math.exp(-10*t):0
   const tail=Math.sin(tau*pitch*t)*Math.exp(-29*t)*.24
-  samples[i]=.89*Math.tanh(1.2*amp*(pop+thud+tail+ring))*Math.min(1,t*1900)
+  samples[i]=.89*Math.tanh(1.2*amp*(pop+thud+tail+ring+body))*Math.min(1,t*1900)
   prev=n
  }
  return samples

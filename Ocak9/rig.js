@@ -467,15 +467,17 @@ export function pose(actor,equipment,st,t,action,u){
  if(sc){
   const [x,y,z,yaw,pitch,roll]=anim.tool
   const across=T.MathUtils.smoothstep(1.59-yaw,.086,.562)
-  center=chestCenter.clone().add(V((x*.39-.046-.074*across)*F,y*F,z*F).applyQuaternion(cq))
+  center=chestCenter.clone().add(V((x*.39-.046-.074*across)*F,y*F,(z+.045*T.MathUtils.smoothstep(y,.74,.919))*F).applyQuaternion(cq))
   toolQ=cq.clone().multiply(rot(Math.PI/2-pitch,yaw,0)).multiply(rot(0,roll,0))
   axis=Y.clone().applyQuaternion(toolQ)
  }
+ // Scapular elevation gives both hands clearance to take the weight overhead.
+ const raised=sc&&!st.classic?T.MathUtils.smoothstep(anim.tool[1],.593,.937):0
  const shoulderAt=(s,socket)=>{
   const a=torso(socket)
   // The scapula can advance under the pauldron instead of dragging the
   // humerus through the rigid breastplate during a cross-body reach.
-  const shift=V(s*(st.chest?.05:.027),0,sc?.052:arch?.037:.026).multiplyScalar(F)
+  const shift=V(s*(st.chest?.05:.027),.071*raised,sc?.052:arch?.037:.026).multiplyScalar(F)
   return a.add(shift.applyQuaternion(cq))
  }
  // Rotate on the two-link elbow circle. This keeps both bone lengths exact
@@ -535,7 +537,7 @@ export function pose(actor,equipment,st,t,action,u){
     palmQ=frame(gripAxis,fore)
     return {handle,e,w,palmQ,faceQ}
    }
-   if(sc)pole=V(s*(s<0?.718:1.12),-1.23,-.558).applyQuaternion(cq)
+   if(sc)pole=V(s*(s<0?.718+.20*raised:1.12+.08*raised),-1.23+.065*raised,-.558+.067*raised).applyQuaternion(cq)
    if(arch){
     const lift=archery.phase.raise
     pole=s<0?V(-1.59,-.52+.847*lift,.26-1.27*lift).lerp(V(-1.48,-.577,.73).applyQuaternion(cq),1-lift):V(.886,-.64,-.137)
@@ -543,7 +545,7 @@ export function pose(actor,equipment,st,t,action,u){
    e=hinge(a,handle,upper,lower+.084,pole.clone())
    for(let i=0;i<4;i++){
     let forward=diff(handle,e).normalize()
-    if(sc)forward.addScaledVector(Z.clone().applyQuaternion(cq),.388)
+    if(sc)forward.addScaledVector(Z.clone().applyQuaternion(cq),.388+.62*raised)
     let projected=forward.clone().projectOnPlane(up).normalize()
  
     palmQ=frame(up,projected)

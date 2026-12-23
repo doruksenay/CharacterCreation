@@ -1,6 +1,16 @@
-# Kül Geçidi VIII • Ayazkan
+# Kül Geçidi IX • Ayazkan
 
 HTML tek başına çalışır. Bütün yerleşik modeller, animasyonlar, kod ve dokular dosyanın içindedir. WebGL 2 destekli, donanım hızlandırması açık güncel bir masaüstü tarayıcısı önerilir. Yerel HTML dosyalarının kapalı olduğu ortamlarda dosyayı bir HTTP sunucusundan da açabilirsiniz.
+
+## Baş üstü orak darbesi
+
+Meydan görünümünde **1** ile orak serisini başlatın. İlk darbe ve bitirişte karakter geriye yüklenir, ellerini kaldırır, kalça ve omuzları öne sürerek orağı başının üzerinden indirir. İkinci harekette sap alçaktan ters yönde döner. **4** ile karşı saldırının bitirişini, **5** ile bütün düelloyu izleyebilirsiniz.
+
+**½ hız** ile ağır çekimi açın. **Boşluk** tuşuyla durdurup çizgiyi sürükleyebilirsiniz. **H** ile arayüzü gizleyin. **V** klasik zamanlama ve eski hareket yoluna geçer. Klasik yol VII sürümündendir. Karşılaştırma videosu ise doğrudan VIII ve IX sürümlerinin gerçek zamanlı sahnelerinden aynı kamerayla kaydedildi.
+
+İlk vuruşta Demir’in orak ucunun yerden yüksekliği 2,20 metreden 0,46 metreye iner. VIII sürümünde aynı nokta 1,56 metreden 1,00 metreye iniyordu. Karşılaştırma, temasın 458 ms öncesi ile 342 ms sonrası arasındaki yükseklik farkını kullanır. Buradaki uç, bıçağın kıvrımındaki kesici noktadır. Sapın tepesindeki süs daha yukarı çıkar.
+
+`chop-test.mjs` iki ırk ve iki bedende seri saldırı, karşı saldırı ve düellodaki toplam 24 baş üstü darbeyi kontrol eder. Her darbeyi saniyede 120 örnekle inceler. Ön elin baştan yukarıda olmasını, iki elin arasındaki mesafenin sabit kalmasını, bıçağın dikey hareket miktarını ve temas yönünü sınar. Ölçümler sanal model koordinatlarındadır.
 
 ## Vuruş karşılaştırması
 
@@ -9,11 +19,11 @@ Meydan'da **1** ile üçlü orak serisini başlatın. **Tekrar** düğmesiyle d�
 - **Darbe · Eski** önceki yüklenme hareketini ve önceden belirlenmiş tepki zamanlarını kullanır. Ses, yeni darbe tepkisi ve ek kamera hareketi kapanır. İki görüntü aynı sahneyi, malzemeleri ve karakterleri kullanır.
 - **Darbe · Yeni** temas çevresinde hareket süresini yeniden dağıtır. Duruş, geri tepme, kıvılcım ve ses aynı olaya bağlanır. Kısa kamera tepkisi işletim sisteminde hareketi azalt seçeneği açıkken kapanır. Meydan dışındaki solo provada hedef olmadığı için temas freni ve goblin tepkisi yoktur.
 - Yenilikler orak, kılıç, kalkan darbesi ve yumrukla yapılan seri, karşı saldırı ve düello için geçerlidir. Kalkansız durumda kalkan darbesi üretilmez. Ok uçuşu ve pala blokları kendi zamanlamasını kullanır.
-- Ayrı çalışan **Darbe-Atolyesi.html** ölçüm grafiğini ve ayarlanabilir kütle, açı ve hız hesabını içerir. Hesaplayıcı sahnedeki değerleri değiştirmez.
+- Ayrı çalışan **Darbe-Atolyesi-IX.html** ölçüm grafiğini ve ayarlanabilir kütle, açı ve hız hesabını içerir. Hesaplayıcı sahnedeki değerleri değiştirmez.
 
 ## Hesap ve sınırlar
 
-Demir'in ikinci orak kesişinde zaman eşlemesi öncesi 6,16 m/s, ilk temasın hemen öncesinde yaklaşık 9,55 m/s hız hesaplanır. Önceki harekette aynı bıçak noktası 0,99 m/s hızla yüz modeline girer. Temas 1,274 saniye civarındadır. Önceki efekt zamanlayıcısı 0,59 × 2,54 = 1,499 saniyeye kurulmuştu. Yenide yüz kesişimi ve tepki başlangıcı yaklaşık 1,389 saniyedir. Bu sonuçlar model koordinatları metre olarak yorumlanan sanal ölçümlerdir.
+Demir'in ikinci orak kesişinde zaman eşlemesi öncesi 6,00 m/s, ilk temasın hemen öncesinde yaklaşık 9,30 m/s hız hesaplanır. Klasik modda aynı bıçak noktası 0,99 m/s hızla yüz modeline girer. Temas 1,274 saniye civarındadır. Önceki efekt zamanlayıcısı 0,59 × 2,54 = 1,499 saniyeye kurulmuştu. Yenide yüz kesişimi ve tepki başlangıcı yaklaşık 1,390 saniyedir. Bu sonuçlar model koordinatları metre olarak yorumlanan sanal ölçümlerdir.
 
 1. **bake-impact.mjs** ve **surface.mjs** iki beden, iki ırk, üç yakın dövüş silah durumu ve üç seri için 240 Hz örnekler kullanır. Kavis, kılıç ağzı, kalkan ve el noktalarının kareler arası doğruları hedefe karşı sınanır. Keskin silahlarda hareketli yüzün yerel üçgenleri, gövdede küresel hacimler kullanılır. Yüzle ve gövdeyle kesişme bulunmazsa yaklaşık baş hacmine dönülür. Kalkan ve yumruk için hacimlere temas payı eklenir.
 2. **tracks.json** sahneye özel ön hesaplamadır. Her bir olayda temas zamanı, konumu, yönü, toplam hız ve normal bileşen saklanır. **classic.json** hesaplayıcıdaki eski hareketin referansıdır. Solunum evresi, zırh ve dışarıdan takılan silahın şekli gerçek görüntüde fark yaratabilir. Serbest hareket eden hedefler veya keyfî silah geometrisi için çalışma anında yeniden çarpışma çözümü gerekir.
@@ -111,6 +121,7 @@ npm ci
 node bake-impact.mjs --classic
 node bake-impact.mjs
 node impact-test.mjs
+node chop-test.mjs
 node lab.mjs
 node test.mjs
 node compatibility.mjs

@@ -231,15 +231,19 @@ async function init(){
    if(!manualLens){
     const S=T.MathUtils.smoothstep,w=S(duel,0,.206)*(1-S(duel,.932,1))
     const focus=w*(1-S(duel,.518,.836)*.4)
-    const dist=(7.39-2.49*focus)*Math.max(1,1.396/c.aspect)
+    const dist=(7.39-(state.weapon===0?1.05:2.49)*focus)*Math.max(1,1.396/c.aspect)
     const angle=w*(-.553+.864*S(duel,.13,.65)-.507*S(duel,.818,.994))
     const hit=state.weapon===3||clock.active||reduce.matches?0:hitTimes[action].reduce((q,k)=>q+Math.exp(-(((u-k)/.033)**2)),0)
     const jolt=hit*w
-    ctrl.target.set(.151-.253*focus+.022*jolt,1.51-.516*focus+.028*jolt,.18+.138*chain.sidestep)
+    ctrl.target.set(.151-.253*focus+.022*jolt,1.51-(state.weapon===0?.226:.516)*focus+.028*jolt,.18+.138*chain.sidestep)
     c.position.copy(ctrl.target).add(V(Math.sin(angle)*dist,-.318+.848*focus+.662*chain.evade+.034*jolt,Math.cos(angle)*dist-.094*jolt))
     c.lookAt(ctrl.target)
     c.rotateZ(w*.028*Math.sin(7.75*duel)+.011*jolt)
    }
+  }
+  if(!chain&&idx<6&&state.weapon===0&&!state.classic){
+   if(action===1)$('phase').textContent=poseU<.213?'Baş üstü':poseU<.397?'İndiriş':poseU<.638?'Ters kesiş':poseU<.768?'Yüklenme':poseU<.911?'Bitiriş':'Toparlanma'
+   if(action===4&&poseU>.48)$('phase').textContent=poseU<.664?'Baş üstü':poseU<.852?'İndiriş':'Toparlanma'
   }
   if(event&&clock.age<event.hold+.057)$('phase').textContent=event.kind==='shield'?'Kalkan darbesi':'Temas'
   if(idx===1&&!manualLens){
@@ -255,7 +259,7 @@ async function init(){
   }
   const zoom=idx===0&&action&&state.weapon!==2?Math.min(T.MathUtils.smoothstep(u,0,.17),1-T.MathUtils.smoothstep(u,.84,1)):0
   if(zoom>0){
-   c.zoom=1-zoom*((state.weapon===1?action===2?-.044:action===3?.019:.102:state.weapon===3?.027:.166));c.updateProjectionMatrix()
+   c.zoom=1-zoom*((state.weapon===1?action===2?-.044:action===3?.019:.102:state.weapon===3?.027:.082));c.updateProjectionMatrix()
   }else if(c.zoom!==1){c.zoom=1;c.updateProjectionMatrix()}
   c.updateMatrixWorld()
   const lensAt=idx===6?dragon.skull.localToWorld(V(-.244,.053,.713)):null
@@ -307,7 +311,7 @@ async function init(){
   toggle($('shield'),st.weapon===1&&st.shield)
   let lastText=st.weapon===1&&st.shield?'Kalkan darbesi':'Karşı saldırı'
   const monster=idx>5
-  const moves=monster?(idx===7?['Pala savur','Darbe al','Geri çekil','Hamle']:['Kükre','Darbe al','Geri çekil','Isır']):st.weapon===3?['Ok at','Nişan al','Geri adım','Çift atış']:['Seri saldırı','Savunma','Geri adım',lastText]
+  const moves=monster?(idx===7?['Pala savur','Darbe al','Geri çekil','Hamle']:['Kükre','Darbe al','Geri çekil','Isır']):st.weapon===3?['Ok at','Nişan al','Geri adım','Çift atış']:[st.weapon===0?'Orak serisi':'Seri saldırı','Savunma','Geri adım',lastText]
   buttons('battle').forEach((b,j)=>b.innerHTML='<small>'+(j+1)+'</small>'+moves[j])
   $('fire').disabled=st.weapon!==1;toggle($('fire'),st.fire&&st.weapon===1)
   const grips=buttons('angles')[3]
@@ -349,11 +353,16 @@ async function init(){
   }
   if(sw)poses[3]=leftGrip?[.167,1.201,.411,1.016,2.166,.231]:[-.399,1.176,.315,.947,-1.169,.17]
   if(sw&&state.shield)poses[4]=[.011,.324,0,2.56,-.153,.006]
-  if(mobile()&&full)poses[0][1]-=.101
+  if(sc&&full){
+   poses[0][1]=sex?1.225:1.304
+   poses[0][3]=sex?5.48:5.85
+   poses[0][4]=-.62
+  }
+  if(mobile()&&full&&!sc)poses[0][1]-=.101
   if(idx>=5){
    const ratio=Math.max(1,1.43/c.aspect),m=mobile()
    const extra=[[.151,1.51,.18,7.39,0,-.318],[0,3.162,2.72,12.86,-.947,.526],[0,.78,.079,4.247,-.349,.176],[-1.94,3.509,-1.301,Math.max(19.8,54/c.aspect),-.085,2.74]]
-   if(sc&&duel===null)extra[0]=[-.055,1.017,.063,m?6.18:5.26,.051,.141]
+   if(sc&&duel===null)extra[0]=[-.055,sex?1.236:1.309,.063,m?6.12:sex?5.94:6.34,.053,-.162]
    const [tx,ty,tz,ds,ang,ht]=extra[idx-5]
    const distance=idx===8?ds:ds*(m?Math.max(1.06,(idx===5?.926:idx===6?1.163:.735)/c.aspect):idx===5?ratio:1)
    ctrl.target.set(tx,ty,tz);c.position.copy(ctrl.target).add(V(Math.sin(ang)*distance,ht,Math.cos(ang)*distance))

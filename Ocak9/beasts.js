@@ -322,6 +322,10 @@ function goblin(scene,put){
  shadow(root,0,0,2.494,1.88)
  for(let s of [-1,1])shadow(root,s*.311,.082,.524,.752)
  function update(t,slash,hurt,wind=0,follow=0,duck=0,parry=false,impact=null){
+  // Descending blows compress the stance before the head rebounds.
+  // Preserve the feet and let the existing skin weights carry the waist.
+  const down=impact?.event?.kind==='hook'?T.MathUtils.smoothstep(-impact.lift,.39,.85):0
+  const buckle=down*hurt
   const base=sin(2.269*t),step=slash*.13+follow*.055-hurt*.082-wind*.067
   torso.rotation.set(.092+.022*base+(parry?.119:.209)*slash-.232*hurt-.114*wind+.197*duck,.102*cos(1.571*t)+(parry?.262:.671)*slash+(parry?.343:.86)*follow-(parry?.261:.597)*wind-.527*hurt,-.054-.14*slash-.122*follow+.139*wind+.097*hurt)
   if(impact){
@@ -330,12 +334,13 @@ function goblin(scene,put){
    torso.rotation.z-=(.097+.242*impact.side)*hurt
    torso.rotation.x-=(.046+.078*impact.lift)*hurt
   }
-  torso.position.set(-.046*wind+.051*follow+.027*base,.649-.043*wind-.052*slash-.093*duck,step).sub(V(0,.649,0).applyQuaternion(torso.quaternion))
-  lift.position.set(0,-.012*wind-.018*slash-.053*duck,.28*step)
+  torso.rotation.x+=.162*buckle
+  torso.position.set(-.046*wind+.051*follow+.027*base,.649-.043*wind-.052*slash-.093*duck-.071*buckle,step).sub(V(0,.649,0).applyQuaternion(torso.quaternion))
+  lift.position.set(0,-.012*wind-.018*slash-.053*duck-.053*buckle,.28*step)
   lift.rotation.y=.32*torso.rotation.y-.19*follow
   head.rotation.set(-.114+.032*sin(t*1.84)-.267*hurt+.167*wind+.048*slash,-.146*sin(t*1.373)-.483*slash-.62*follow+.45*wind,.057*cos(t*.91)+.247*hurt)
   if(impact){
-   head.rotation.x+=.267*hurt-.254*impact.head
+   head.rotation.x+=.267*hurt-.254*impact.head+down*(.308*hurt-.16*impact.head)
    head.rotation.z-=.247*hurt+.291*impact.head*impact.side
    head.rotation.y+=.213*impact.head*impact.side
   }

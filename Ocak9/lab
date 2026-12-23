@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Darbe atölyesi · Kül Geçidi VIII</title>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Darbe atölyesi · Kül Geçidi IX</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#f1efe9;background:radial-gradient(ellipse at 78% 0%,#15333d,transparent 60%),#0a131b;font:15px/1.55 system-ui,sans-serif;min-height:100vh}
 main{max-width:1200px;margin:auto;padding:44px 34px 55px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px;border-bottom:1px solid #3f5661;padding-bottom:18px}
@@ -20,9 +20,9 @@ details{padding:18px 0;border-top:1px solid #324958}summary{font-size:16px;color
 @media(max-width:880px){.grid{grid-template-columns:1fr;gap:0}main{max-width:720px;padding:25px 17px}h1{font-size:35px}aside{margin-bottom:22px;padding:20px 13px}header,small{font-size:10px;letter-spacing:1.2px}.metrics b{font-size:16px}table{font-size:13px}svg text{font-size:17px}}
 </style>
 <main>
-<header>KÜL GEÇİDİ &nbsp; / &nbsp; VIII <span>DEMİR &nbsp; · &nbsp; ORAK</span></header>
+<header>KÜL GEÇİDİ &nbsp; / &nbsp; IX <span>DEMİR &nbsp; · &nbsp; ORAK</span></header>
 <h1>Bir vuruş ne zaman ağır gelir?</h1>
-<p>İkinci kesişte bıçak gobline değerken önceki hız <b>0,99 m/s</b> idi. Geriye yüklenme ve gövde dönüşüyle bu hız <b>6,16 m/s</b> oldu.<br>Temas öncesindeki kısa hızlanma, aynı 2,54 saniyelik seri içinde hızı <b>9,55 m/s</b> seviyesine taşıdı.</p>
+<p>İkinci kesişte bıçak gobline değerken klasik modda hız <b>0,99 m/s</b> idi. Geriye yüklenme ve gövde dönüşüyle bu hız <b>6,00 m/s</b> oldu.<br>Temas öncesindeki kısa hızlanma, aynı 2,54 saniyelik seri içinde hızı <b>9,30 m/s</b> seviyesine taşıdı.</p>
 <div class="grid">
 <section>
 <small>01 &nbsp; / &nbsp; Animasyondan ölçülen hız</small>
@@ -33,7 +33,7 @@ details{padding:18px 0;border-top:1px solid #324958}summary{font-size:16px;color
 <p>Eski harekette ikinci temas <b>1,274 sn</b> civarındaydı. Goblinin tepki ve efektleri için seçilen zaman <b>1,499 sn</b> idi. Aradaki 225 ms, 60 kare/sn hızında yaklaşık 13,5 kare eder. Yeni harekette temas ve tepki aynı zaman çizelgesini kullanıyor.</p>
 <h2>Üç kesişin sonucu</h2>
 <table><thead><tr><th>Kesiş</th><th>Temas</th><th>Hız</th><th>Dik hız</th><th>İtki</th><th>Fren</th></tr></thead><tbody id="data"></tbody></table>
-<p class="note" style="margin-top:13px">Tablo varsayılan ayarlara aittir. İlk kesiş gövde hacmiyle, diğer ikisi yüz üçgenleriyle hesaplandı. Fren süresi animasyondaki kısa yavaşlamadır.</p>
+<p class="note" style="margin-top:13px">Tablo varsayılan ayarlara aittir. Demir’in üç orak teması da goblinin yüz üçgenleriyle hesaplandı. Fren süresi animasyondaki kısa yavaşlamadır.</p>
 </section>
 <aside>
 <small style="color:#f5cf90">02 &nbsp; / &nbsp; Hesaplayıcı</small>

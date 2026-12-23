@@ -36,4 +36,4 @@ for(let classic of [true,false]){
 const funcs=[impulse,spring,holdTime].map(f=>f.toString()).join(',\n')
 const data=JSON.stringify({rows,classic:old['0/0/0/1'],modern})
 const html=(await readFile('lab','utf8')).replace('DATASET',data).replace('FUNCTIONS',funcs)
-await writeFile('../Darbe-Atolyesi.html',html)
+await writeFile('../Darbe-Atolyesi-IX.html',html)

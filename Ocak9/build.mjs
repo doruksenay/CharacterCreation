@@ -8,4 +8,4 @@ const data=await Promise.all(['Katalog.glb','cast.bin','sunrise.hdr','vasra.bin'
 const awaited=await readFile(root+"/cast.json","utf8")
 let html=await readFile(root+'/index','utf8')
 html=html.replace('PLACECAST',()=>data.join('|')).replace('PLACEMETA',()=>awaited).replace('PLACEJS',()=>js)
-await writeFile(root+'/../Kul-Gecidi-VIII.html',html)
+await writeFile(root+'/../Kul-Gecidi-IX.html',html)
