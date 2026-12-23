@@ -1,3 +1,4 @@
+import {impactClock} from './dynamics.js'
 import * as T from 'three'
 import {readFile} from 'node:fs/promises'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -29,8 +30,8 @@ for(const sex of [0,1])for(const race of [0,1])for(const weapon of [0,1,2,3]){
   const len=act===5?duration(weapon):timeOf(st,act),n=Math.ceil(len*hz)
   let last=[]
   for(let i=0;i<=n;i++){
-   const t=len*i/n,link=st.chain=act===5?score(weapon,i/n):null
-   const p=pose(actor,set,st,t,link?.action??act,link?.u??i/n)
+   const t=len*i/n,phase=impactClock(st,5,act,i/n).poseU,link=st.chain=act===5?score(weapon,phase):null
+   const p=pose(actor,set,st,t,link?.action??act,link?.u??phase)
    const chest=actor.bones.chest,inv=chest.quaternion.clone().invert()
    const rel=q=>q.clone().sub(chest.position).applyQuaternion(inv).sub(V(0,base,sex?-.008:.008))
    counts.poses++

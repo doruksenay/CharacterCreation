@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Darbe atölyesi · Kül Geçidi VIII</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f1efe9;background:radial-gradient(ellipse at 78% 0%,#15333d,transparent 60%),#0a131b;font:15px/1.55 system-ui,sans-serif;min-height:100vh}
+main{max-width:1200px;margin:auto;padding:44px 34px 55px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px;border-bottom:1px solid #3f5661;padding-bottom:18px}
+small,header,strong{font:650 11px system-ui;text-transform:uppercase;color:#86dedf;letter-spacing:2px}
+header span{color:#f5cf90}h1,h2{font:normal 45px/1.08 Georgia,serif;margin:0 0 12px;letter-spacing:-.5px}h2{font-size:26px;margin:14px 0 10px}
+p{color:#b5c7cd;margin:0 0 15px}p b{color:#ffe0ad;font-weight:500}section,aside{border-top:1px solid #324958;padding:22px 0 12px}
+.grid{display:grid;grid-template-columns:1.56fr 1fr;gap:42px;margin:22px 0 0}section{min-width:0}aside{background:#0a151edb;padding:23px 25px;border-top-color:#b49162}
+.tag{display:flex;align-items:center;gap:16px;color:#b0bec7;font-size:13px;margin-top:25px;flex-wrap:wrap}.tag span:before{content:"";display:inline-block;background:currentColor;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+.new{color:#82eeee}.old{color:#ffbd78}svg{display:block;width:100%;margin:12px 0;color:#a3b2bb;overflow:visible;font-variant-numeric:tabular-nums}svg text{font-size:13px;fill:currentColor}
+button{border:1px solid #50656e;color:#cddde4;background:transparent;padding:7px 12px;cursor:pointer;font:inherit;font-size:13px}button:hover{border-color:#eeb764}
+label{display:block;font-size:14px;margin:14px 0 6px;color:#cddade}output{float:right;color:#ffd598;font-variant-numeric:tabular-nums}input{display:block;width:100%;accent-color:#8bd8da;margin:0}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;color:#9cb3ba;border-block:1px solid #304652;padding:15px 0;margin:17px 0 12px}
+.metrics b{display:block;font-weight:500;color:#ede8d9;font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:#97adb8}.equation{font:17px/1.45 Georgia,serif;color:#f6d2a2;padding:7px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:right;font-variant-numeric:tabular-nums}td,th{padding:10px 4px;border-bottom:1px solid #2a414b}td:first-child,th:first-child{text-align:left}
+th{font-size:12px;color:#aec6cd;font-weight:500}tr:nth-child(2) td{color:#85e6e7}
+details{padding:18px 0;border-top:1px solid #324958}summary{font-size:16px;color:#e6d6ba;cursor:pointer}details p{margin:14px 0 0;max-width:92ch}
+@media(max-width:880px){.grid{grid-template-columns:1fr;gap:0}main{max-width:720px;padding:25px 17px}h1{font-size:35px}aside{margin-bottom:22px;padding:20px 13px}header,small{font-size:10px;letter-spacing:1.2px}.metrics b{font-size:16px}table{font-size:13px}svg text{font-size:17px}}
+</style>
+<main>
+<header>KÜL GEÇİDİ &nbsp; / &nbsp; VIII <span>DEMİR &nbsp; · &nbsp; ORAK</span></header>
+<h1>Bir vuruş ne zaman ağır gelir?</h1>
+<p>İkinci kesişte bıçak gobline değerken önceki hız <b>0,99 m/s</b> idi. Geriye yüklenme ve gövde dönüşüyle bu hız <b>6,16 m/s</b> oldu.<br>Temas öncesindeki kısa hızlanma, aynı 2,54 saniyelik seri içinde hızı <b>9,55 m/s</b> seviyesine taşıdı.</p>
+<div class="grid">
+<section>
+<small>01 &nbsp; / &nbsp; Animasyondan ölçülen hız</small>
+<h2>İkinci kesişin yakın planı</h2>
+<div class="tag"><span class="new">Yeni hareket</span><span class="old">Eski hareket</span> <i>Orak ağzı · m/s</i></div>
+<svg viewBox="0 0 600 255" id="chart" role="img" aria-label="İki kesişin aynı bıçak noktasındaki hızları. Temas anında yeni animasyonda belirgin bir hız zirvesi var."></svg>
+<p class="note">Sıfır, her denemede bıçağın yüz modeline ilk değdiği an. İki çizginin saatleri temasta eşitlendi. Solda hazırlık, sağda hareketin devamı var. Grafikteki değerler sanal modelden hesaplandı.</p>
+<p>Eski harekette ikinci temas <b>1,274 sn</b> civarındaydı. Goblinin tepki ve efektleri için seçilen zaman <b>1,499 sn</b> idi. Aradaki 225 ms, 60 kare/sn hızında yaklaşık 13,5 kare eder. Yeni harekette temas ve tepki aynı zaman çizelgesini kullanıyor.</p>
+<h2>Üç kesişin sonucu</h2>
+<table><thead><tr><th>Kesiş</th><th>Temas</th><th>Hız</th><th>Dik hız</th><th>İtki</th><th>Fren</th></tr></thead><tbody id="data"></tbody></table>
+<p class="note" style="margin-top:13px">Tablo varsayılan ayarlara aittir. İlk kesiş gövde hacmiyle, diğer ikisi yüz üçgenleriyle hesaplandı. Fren süresi animasyondaki kısa yavaşlamadır.</p>
+</section>
+<aside>
+<small style="color:#f5cf90">02 &nbsp; / &nbsp; Hesaplayıcı</small>
+<h2>Temas açısını değiştir</h2>
+<p class="note">Başlangıç değerleri ikinci kesişe ait. Açıyı 90°'ye yaklaştırarak bıçağın sıyırdığı durumda itkinin nasıl azaldığını gör.</p>
+<div id="sliders"></div>
+<div class="metrics"><div>Dik hız<b id="vn"></b></div><div>İtki<b id="force"></b></div><div>Fren süresi<b id="stop"></b></div></div>
+<div class="tag" style="margin-top:0"><span class="new">Yay modelinde geri tepme · cm</span></div>
+<svg id="response" viewBox="0 0 380 102" role="img" aria-label="Çarpışmanın ardından hızla yükselip sönümlenen tepki"></svg>
+<p class="note" id="feedback"></p>
+<button id="reset">İkinci kesişe dön</button>
+<p class="note" style="margin:15px 0 0">Bu hesaplayıcı bağımsız çalışır. Ayarlar oyundaki hareketleri değiştirmez.</p>
+</aside>
+</div>
+<details open><summary>Hız, itki ve tepki nasıl hesaplanıyor?</summary>
+<p class="equation">v<sub>uç</sub> = v<sub>el</sub> + ω × r &nbsp; · &nbsp; v<sub>n</sub> = max(0, v<sub>bağıl</sub> · n)</p>
+<p>Elin ötelemesiyle silahın dönüşü birlikte çalışır. Burada r, elden temas noktasına uzanan vektördür. Demoda bıçak üzerindeki noktalar 240 Hz hızında örneklenir. Ardışık konumlar arasındaki doğru parçası hedefe karşı sınanır. Yüzün hareketi kesişim aranırken hesaba katılır. İtki yaklaşık olarak hesaplanırken hedefin ilk hızı sıfır kabul edilir. n, hedefin içine bakan birim yüzey normalidir.</p>
+<p class="equation">J = (1 + e) v<sub>n</sub> / (1/m + 1/M) &nbsp; · &nbsp; x(t) = (J / M) exp(−10t) sin(12t) / 12</p>
+<p>m ve M, temas yönünde harekete katılan etkin kütlelerdir. Orak için 3,4 kg, goblin için 16 kg ve geri sekme katsayısı e için 0,12 seçildi. Bunlar tasarım varsayımlarıdır. İtki J, momentumdaki değişimi ifade eder. Sönümlü yay çıktısı gövde dönüşüne ve yer değiştirmesine ölçeklenerek aktarılır. Baş 31 ms, kollar 52 ms gecikir. Grafikte ham yay çıktısı gösterilir. Oyunda aşırı dönüşü sınırlayan bir üst sınır da bulunur.</p></details>
+<details><summary>Kolun gövdeye girmesini, bacağın uzamasını nasıl önleriz?</summary>
+<p>Önce ayağın bastığı noktayı dünya koordinatlarında sabitle. Kalça ile ayak bileği arasındaki uzaklık d, uyluk ve kaval uzunlukları a ve b ise |a−b| &lt; d &lt; a+b olmalı. Hedef erişilemezse kalçayı kaydır veya adımı kısalt. Diz açısını kosinüs teoremiyle hesapla. Dizin baktığı yönü önceki kareyle tutarlı tut.</p>
+<p>İki elin ortak sapını tek bir rijit nesne olarak çöz. Ardından dirsekleri yönlendir. Ön kol kapsülü göğüs hacmine girerse tutuş hedefini ve dirsek yönünü birlikte düzelt. Demo yaklaşık hacimler kullanır. Daha yüksek kalite için her zırh setinin iç yüzeylerini ve eklem düzeltme şekillerini ayrı doğrulamak gerekir.</p></details>
+<details><summary>Karakter gerçekçiliğinde sonraki adım ne?</summary>
+<p>Ciltte yüzey pürüzlülüğü, gözenek normalleri ve sıcak kenar aydınlatması eklendi. Daha ileri bir aşamada taranmış yüz anatomisi, gerçek kalınlık haritasıyla deri altı saçılması ve gözde ayrı kornea katmanı gerekir. Görünüşü aynı yakın plan, aynı poz ve aynı ışıkta karşılaştırmak yararlı olur.</p>
+<p>Hareket için iki elle kullanılan bir sahne aksesuarıyla hareket yakalama kaydı alınabilir. Ayak temaslarını ve kavrama noktalarını işaretledikten sonra kayıt farklı bedenlere aktarılır. Bilek hatası, kayma miktarı ve bıçağın temas öncesi hızı her beden için yeniden ölçülür. Bu sürümdeki hareketler elle yazılmıştır.</p></details>
+</main>
+<script>
+const {rows,classic,modern}=DATASET;
+const target=16,restitution=.12;
+const [impulse,spring,holdTime]=[FUNCTIONS];
+const $=id=>document.getElementById(id),fmt=(value,d=1)=>value.toFixed(d).replace('.',',')
+const e=modern[1],style=['#ffbd78','#82eeee']
+const px=k=>43+(k+220)*.975,ceil=4*Math.ceil(Math.max(...rows.flat())/4),py=v=>221-189*v/ceil
+let html=''
+for(let i=0;i<=4;i++){
+ const n=ceil*i/4,y=py(n)
+ html+='<path d="M43 '+y+'H570" stroke="#29434f"/><text x="2" y="'+(y+4)+'">'+fmt(n,Number.isInteger(n)?0:2)+'</text>'
+}
+for(let k of [-200,-100,0,100,200,300])html+='<text x="'+px(k)+'" y="245" text-anchor="middle">'+k+(k===300?' ms':'')+'</text>'
+html+='<rect x="'+px(0)+'" y="29" width="'+(e.hold*975)+'" height="192" fill="#8cdddd18"/><path d="M'+px(0)+' 22V221" stroke="#87e7e4" stroke-dasharray="3 4"/><text x="'+px(0)+'" y="15" text-anchor="middle">Temas</text>'
+rows.forEach((r,j)=>{
+ html+='<polyline points="'+r.map((n,i)=>px(i*2-220)+','+py(n)).join(' ')+'" stroke="'+style[j]+'" stroke-width="2.5" stroke-linejoin="round" fill="none"/>'
+ html+='<circle cx="'+px(0)+'" cy="'+py(r[110])+'" r="4.5" fill="'+style[j]+'"/>'
+})
+$('chart').innerHTML=html
+$('data').innerHTML=modern.map((q,j)=>'<tr><td>'+['İlk','İkinci','Son'][j]+'</td><td>'+fmt(q.at,3)+' sn</td><td>'+fmt(q.speed,2)+' m/s</td><td>'+fmt(q.vn,2)+' m/s</td><td>'+fmt(q.J)+' N·s</td><td>'+Math.round(q.hold*1000)+' ms</td></tr>').join('')
+const fields=[['speed','Bıçak hızı',0,18,.001,e.speed,' m/s',2],['angle','Normalden sapma',0,90,.01,Math.acos(e.vn/e.speed)*180/Math.PI,'°',1],['m','Saldıranın etkin kütlesi',1,7,.1,3.4,' kg',1],['M','Hedefin etkin kütlesi',8,50,1,16,' kg',0]]
+$('sliders').innerHTML=fields.map(([id,title,min,max,step,value])=>'<label for="'+id+'">'+title+'<output id="'+id+'Val"></output></label><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'">').join('')
+function update(){
+ const [v,theta,m,M]=fields.map(([id,,,,,,unit,d])=>{const n=+$(id).value;$(id+'Val').textContent=fmt(n,d)+unit;return n})
+ const vn=theta===90?0:v*Math.cos(theta*Math.PI/180),J=impulse(vn,m,M),h=J===0?0:holdTime(J)
+ $('vn').textContent=fmt(vn,2)+' m/s';$('force').textContent=fmt(J)+' N·s';$('stop').textContent=Math.round(h*1000)+' ms'
+ const a=Array.from({length:241},(_,j)=>100*spring(j/500,J,M)),peak=Math.max(...a),scale=62/Math.max(7,peak)
+ $('response').innerHTML='<path d="M12 73H370" stroke="#637581"/><polyline points="'+a.map((n,i)=>(12+i*1.49)+','+(73-scale*n)).join(' ')+'" fill="none" stroke="#82eeee" stroke-width="2.5"/><text x="10" y="99">0</text><text x="319" y="99">480 ms</text>'
+ $('feedback').textContent=J===0?'Yüzeye dik hız sıfır. Bu modelde itki oluşmaz.':'İlk tepe yaklaşık '+fmt(peak,2)+' cm. Hedefin etkin kısmına aktarılan ilk hız '+fmt(J/M,2)+' m/s.'
+}
+$('sliders').oninput=update;$('reset').onclick=()=>{for(let [id,,,,,v] of fields)$(id).value=v;update()};update()
+</script></html>

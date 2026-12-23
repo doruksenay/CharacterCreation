@@ -1,0 +1,107 @@
+Kül Geçidi VIII · Node.js 24
+
+node beast-test.mjs
+{
+  samples: 193,
+  maxEdge: 0.06854369108221382,
+  when: 1.3666666666666667
+}
+
+node compatibility.mjs
+Alaca + Siper + Lâl Kanat 440 poz, en büyük Grip hatası (mm) 0
+Test edilen yuva sayısı 15
+Harici Karayel yayı 168 poz
+
+node contact-test.mjs
+{
+  wrists: 10096,
+  hairCases: 16,
+  peaks: {
+    sword: 49.39352403007808,
+    shield: 22.167592802491072,
+    bow: 34.45809413775762,
+    draw: 3.276036732948662
+  },
+  clearance: 0.25087197941992734,
+  armLengthError: 3.3306690738754696e-16,
+  maxLegError: 2.7755575615628914e-17,
+  shieldOffset: 0,
+  minBoard: 0.9234079052731523
+}
+
+node duel-test.mjs
+{
+  sampleCount: 6428,
+  peak: 0.3373774036821222,
+  worst: [ 1, 0, 0, 3.8960406091370556, '.R' ],
+  maxGrip: 2.5438405243138006e-16,
+  ground: 0.06974811633941613,
+  footSpeed: 7.983130780070418e-9,
+  collisions: 0
+}
+
+node flight-test.mjs
+Yay atışları 32 Hedef merkezine en büyük ok ucu uzaklığı (m) 0.07586721743945558
+
+node impact-test.mjs
+{
+  samples: 128904,
+  hits: 112,
+  maxRate: 1.7520278495122976,
+  peak: 0.8283886313438416
+}
+┌─────────┬──────────┬────────────────────┬───────────────────┬────────────────────┬──────────────────────┐
+│ (index) │ at       │ speed              │ vn                │ J                  │ hold                 │
+├─────────┼──────────┼────────────────────┼───────────────────┼────────────────────┼──────────────────────┤
+│ 0       │ 0.656513 │ 11.312118550000001 │ 6.938726900000001 │ 21.791894462020622 │ 0.04270229973891959  │
+│ 1       │ 1.388518 │ 9.55372725         │ 7.45810245        │ 23.423054952247423 │ 0.044251902204635055 │
+│ 2       │ 1.984158 │ 14.119821420000001 │ 8.77202967        │ 27.549599161534026 │ 0.04817211920345732  │
+└─────────┴──────────┴────────────────────┴───────────────────┴────────────────────┴──────────────────────┘
+
+node limb-test.mjs
+{
+  counts: { poses: 8252, shaftVertices: 326720, armPoints: 181544 },
+  legLength: 3.885780586188048e-16,
+  calfAxis: 3.3306690738754696e-16,
+  radialError: 3.2612801348363973e-16,
+  plantError: 1.5703080632671208e-16,
+  swing: 6.536060880512132,
+  closest: 1.030624973812733,
+  worst: {
+    sex: 0,
+    race: 1,
+    weapon: 3,
+    act: 3,
+    phase: 0.3111111111111111,
+    side: '.R',
+    j: 0
+  }
+}
+
+node motion-test.mjs
+{
+  n: 8408,
+  arch: 2516,
+  grip: 2.3818100772704446e-15,
+  wglove: 0,
+  maxErr: 2.5438405243138006e-16,
+  boot: 3.387999773988765e-16,
+  fore: 0.006000000000000328,
+  peak: 0.36693252216584865,
+  peakBow: 0.1389456345787248
+}
+
+node parry-test.mjs
+{
+  count: 32,
+  error: 7.791361360319881e-16,
+  miss: { weapon: 1, sex: 1, race: 1, duel: true, u: 0.38 }
+}
+
+node test.mjs
+Poz sayısı 9760
+En büyük eldiven / sap merkezi farkı (mm) 2.220446049250313e-13
+En büyük bilek / önkol farkı (mm) 1.132209773400735e-12
+Kalkan sapma (mm) 0
+En alçak silah ucu örneği (m) 0.18950960232585556
+Komşu örnekler arasında en büyük silah dönüşü (radyan) 0.7814797474762999

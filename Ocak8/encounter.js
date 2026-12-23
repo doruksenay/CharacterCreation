@@ -1,3 +1,4 @@
+import {opponentX} from './contact.js'
 import {attackPose} from './score.js'
 import * as T from 'three'
 import {V,pi,sin,cos,group} from './forge.js'
@@ -13,7 +14,8 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
  spray.frustumCulled=false;scene.add(spray)
  const hit=(v)=>Math.max(0,Math.min(1,v))
  let sceneId=-1
- function place(idx,st,t,act,u){
+ function place(idx,st,t,act,u,clock=null){
+  const timed=clock?.active,blow=timed&&clock.event
   const field=idx===5,beast=idx>5,d=idx===6||idx===8,g=idx===7
   const duo=st.chain,melee=!!duo&&st.weapon!==3
   const dx=st.enemy&&st.weapon===3,b=st.weapon===3
@@ -27,7 +29,7 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
   let flash=b?bump(impact,.016,.064):Math.min(1,strikes.reduce((h,x)=>h+bump(u,x,.036),0))
   if(act===2&&!b)flash=Math.max(bump(u,.379,.042),bump(u,.632,.042))
   const contacts=act===2?[.38,.621]:strikes
-  const elapsed=b?impact:contacts.length?Math.min(...contacts.filter(x=>x<=u).map(x=>(u-x)*(act===1?2.54:act===2?2.14:2.08))):9
+  const elapsed=timed?(blow?clock.age:9):b?impact:contacts.length?Math.min(...contacts.filter(x=>x<=u).map(x=>(u-x)*(act===1?2.54:act===2?2.14:2.08))):9
   const near=field&&(!b||!dx),hitGob=near?flash:0,hitDrake=field&&dx?flash:0
   const turn=dx?3.004:1.736
   hero.position.set(field?-.697:0,0,field?.385:0)
@@ -61,11 +63,11 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
      attackPose(u*(act===1?2.54:act===2?2.14:act===3?1.32:2.08),
       field&&!b?(act===2?[.813,1.329]:act===3?[.646]:act===4?[.604]:[]):
       g&&act===1?[.647,1.683]:g&&act===4?[.927]:[])
-   const rest=st.weapon===2?.366:st.weapon===0?.792:.636
+   const rest=opponentX(st.weapon)
    goblin.root.position.set(field?(b?1.282:rest):0,0,field?.041:g&&act===3?-.271*ready:0)
    goblin.root.rotation.y=field?-1.388:0
-   const response=(!b&&act===2?0:b?hitGob:field?smooth(elapsed,-.018,.054)*(1-smooth(elapsed,.065,.309)):0)
-   goblin.update(t,strike,g&&act===2?bump(u,.386,.103):response,wind,follow,g&&act===3?ready:0,field&&act===2&&!b)
+   const response=timed?(blow?clock.body:0):(!b&&act===2?0:b?hitGob:field?smooth(elapsed,-.018,.054)*(1-smooth(elapsed,.065,.309)):0)
+   goblin.update(t,strike,g&&act===2?bump(u,.386,.103):response,wind,follow,g&&act===3?ready:0,field&&act===2&&!b,blow?clock:null)
   }
   spray.visible=field&&elapsed>=0&&elapsed<.232&&act!==3
   const blockTime=field&&!b&&act===2&&(st.weapon===0||st.shield&&st.weapon===1)
@@ -82,18 +84,25 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
     const edge=goblin.block(stop,block,guard)
     if(!spray.visible)return
     center=stop.lerp(edge,.5)
-   }else if(guard)center=at(V(-.036,.022,.164).applyQuaternion(shield.quaternion).add(pose.sh))
+   }else if(blow)center.fromArray(blow.point)
+   else if(guard)center=at(V(-.036,.022,.164).applyQuaternion(shield.quaternion).add(pose.sh))
    else if(!b&&pose.trail.tip){
     const line=new T.Line3(at(pose.trail.base),at(pose.trail.tip))
     const point=line.closestPointToPoint(center,true,V())
     center.lerp(point,.5*(1-smooth(age,0,.376)))
    }
    for(let i=0;i<108;i++){
+    if(blow){
+     const spread=Math.min(1.21,.37+blow.J/36),k=age*spread*(.62+.25*sin(i*173.3))
+     const r=k*(.46+.28*cos(i*25.7))
+     xyz.setXYZ(i,center.x+k*blow.dir[0]*.44+r*cos(i*4),center.y+k*(.186+.38*blow.dir[1])+r*sin(i*32)-age*age*.264,center.z+k*blow.dir[2]*.44+r*cos(i*3.6))
+     continue
+    }
     const r=age*(.146+.254*(1+sin(i*443.1)))*(dx?1.741:1)
     xyz.setXYZ(i,center.x+r*cos(i*4),center.y+r*sin(i*32)+.092*age-age*age*.197,center.z+r*cos(i*3.6))
    }
    spray.material.color.set(guard?0xffcb8a:0xff7622)
-   spray.material.opacity=Math.pow(1-age,1.51);spray.material.size=dx?.05:.022
+   spray.material.opacity=Math.pow(1-age,1.51)*(blow?.kind==='fist'?.17:1);spray.material.size=dx?.05:blow?.016:.022
    xyz.needsUpdate=true
   }
   return phase

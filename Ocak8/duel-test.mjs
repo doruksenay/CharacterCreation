@@ -1,3 +1,4 @@
+import {impactClock} from './dynamics.js'
 import * as T from 'three'
 import {readFile} from 'node:fs/promises'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -17,7 +18,7 @@ for(let weapon of [1,0,2,3])for(let sex of [0,1])for(let race of [0,1]){
  let prev={},top=0,at,hand,contacts=0
  const n=Math.ceil(duration(weapon)*60)
  for(let k=0;k<=n;k++){
-  const t=k/n*duration(weapon),f=st.chain=score(weapon,k/n),p=pose(a,set,st,t,f.action,f.u)
+  const t=k/n*duration(weapon),f=st.chain=score(weapon,impactClock(st,5,5,k/n).poseU),p=pose(a,set,st,t,f.action,f.u)
   sampleCount++
   for(let [i,side] of ['.R','.L'].entries()){
    let b=a.bones['hand'+side],q=b.quaternion

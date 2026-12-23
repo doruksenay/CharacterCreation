@@ -116,7 +116,22 @@ export async function cast(scene,desc,data,grain,animal){
      float line=(1.-smoothstep(.00012,.00071,scarCoord))*seg;
      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.27,1.04,.99),line);
      `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-     roughnessFactor=clamp(.39+n*.237-redness*.068+pores*.19,.32,.68);`)
+     float tzone=faceZone*(1.-smoothstep(.008,.024,abs(d.x)))*(1.-smoothstep(.022,.061,abs(d.y)));
+     roughnessFactor=clamp(.42+n*.218-redness*.046+pores*.16-.101*tzone,.31,.7);
+     `).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+     // Filter in screen space, but take the pore pattern from rest coordinates.
+     vec3 gx=dFdx(-vViewPosition),gy=dFdy(-vViewPosition);
+     vec3 tx=cross(gy,normal),ty=cross(normal,gx);
+     float detSkin=dot(gx,tx);
+     float poreHeight=.000052*pores;
+     vec3 gradSkin=sign(detSkin)*(tx*dFdx(poreHeight)+ty*dFdy(poreHeight));
+     normal=normalize(normal-gradSkin/max(1.e-12,abs(detSkin)));
+     `).replace('#include <opaque_fragment>',`
+     // Approximate the warm falloff at thin, grazing edges. No thickness map.
+     float grazing=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.2);
+     vec3 softLight=reflectedLight.indirectDiffuse+.23*reflectedLight.directDiffuse;
+     outgoingLight+=softLight*vec3(.46,.125,.073)*grazing;
+     #include <opaque_fragment>`)
     }
    }
    if(['shirt','short','pants'].includes(name)){
@@ -574,8 +589,8 @@ export function pose(actor,equipment,st,t,action,u){
     const q=solveGrip(1,shoulderAt(1,sh),sh.distanceTo(el),el.distanceTo(j('wrist.L'))).faceQ
     at(equipment.shield,q,defPos)
   }
-  trail.tip=center.clone().addScaledVector(axis,sc?.878:.826)
-  trail.base=center.clone().addScaledVector(axis,sc?.408:.168)
+  trail.tip=sc?V(-.395,.43,0).applyQuaternion(toolQ).add(center):center.clone().addScaledVector(axis,.826)
+  trail.base=center.clone().addScaledVector(axis,sc?.821:.168)
   }
  }
  const grips=[]

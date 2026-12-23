@@ -1,3 +1,4 @@
+import {impactClock} from './dynamics.js'
 import * as T from 'three'
 import {readFile} from 'node:fs/promises'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -17,7 +18,7 @@ for(let w of [1,3,0,2])for(let s of [0,1])for(let r of [0,1])for(let action of [
  let prev={},worst=0,key,onset
  const duration=timeOf(st,action),count=Math.ceil(duration*60)
  for(let k=0;k<=count;k++){
-  const t=k/60,u=k/count,p=pose(a,set,st,t,action,u);n++
+  const t=k/60,u=impactClock(st,5,action,k/count).poseU,p=pose(a,set,st,t,action,u);n++
   for(let [i,side] of ['.R','.L'].entries()){
    let b=a.bones['hand'+side],q=b.quaternion
    if(prev[side]){

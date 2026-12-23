@@ -1,6 +1,27 @@
-# Kül Geçidi VII • Ayazkan
+# Kül Geçidi VIII • Ayazkan
 
 HTML tek başına çalışır. Bütün yerleşik modeller, animasyonlar, kod ve dokular dosyanın içindedir. WebGL 2 destekli, donanım hızlandırması açık güncel bir masaüstü tarayıcısı önerilir. Yerel HTML dosyalarının kapalı olduğu ortamlarda dosyayı bir HTTP sunucusundan da açabilirsiniz.
+
+## Vuruş karşılaştırması
+
+Meydan'da **1** ile üçlü orak serisini başlatın. **Tekrar** düğmesiyle döngüyü açın. **V** veya **Darbe** düğmesi eski ve yeni zamanlama arasında geçiş yapar. **M** yeni vuruş seslerini açıp kapatır. Sesleri başlatmak için bir hareketi düğmeyle veya tuşla oynatın. Ekranda gösterilen hız bıçak üzerindeki temas noktasına aittir. İtki Newton-saniye cinsindendir. **½ hız** oynatmayı yavaşlatır. Sayılar hareketin normal hızını gösterir.
+
+- **Darbe · Eski** önceki yüklenme hareketini ve önceden belirlenmiş tepki zamanlarını kullanır. Ses, yeni darbe tepkisi ve ek kamera hareketi kapanır. İki görüntü aynı sahneyi, malzemeleri ve karakterleri kullanır.
+- **Darbe · Yeni** temas çevresinde hareket süresini yeniden dağıtır. Duruş, geri tepme, kıvılcım ve ses aynı olaya bağlanır. Kısa kamera tepkisi işletim sisteminde hareketi azalt seçeneği açıkken kapanır. Meydan dışındaki solo provada hedef olmadığı için temas freni ve goblin tepkisi yoktur.
+- Yenilikler orak, kılıç, kalkan darbesi ve yumrukla yapılan seri, karşı saldırı ve düello için geçerlidir. Kalkansız durumda kalkan darbesi üretilmez. Ok uçuşu ve pala blokları kendi zamanlamasını kullanır.
+- Ayrı çalışan **Darbe-Atolyesi.html** ölçüm grafiğini ve ayarlanabilir kütle, açı ve hız hesabını içerir. Hesaplayıcı sahnedeki değerleri değiştirmez.
+
+## Hesap ve sınırlar
+
+Demir'in ikinci orak kesişinde zaman eşlemesi öncesi 6,16 m/s, ilk temasın hemen öncesinde yaklaşık 9,55 m/s hız hesaplanır. Önceki harekette aynı bıçak noktası 0,99 m/s hızla yüz modeline girer. Temas 1,274 saniye civarındadır. Önceki efekt zamanlayıcısı 0,59 × 2,54 = 1,499 saniyeye kurulmuştu. Yenide yüz kesişimi ve tepki başlangıcı yaklaşık 1,389 saniyedir. Bu sonuçlar model koordinatları metre olarak yorumlanan sanal ölçümlerdir.
+
+1. **bake-impact.mjs** ve **surface.mjs** iki beden, iki ırk, üç yakın dövüş silah durumu ve üç seri için 240 Hz örnekler kullanır. Kavis, kılıç ağzı, kalkan ve el noktalarının kareler arası doğruları hedefe karşı sınanır. Keskin silahlarda hareketli yüzün yerel üçgenleri, gövdede küresel hacimler kullanılır. Yüzle ve gövdeyle kesişme bulunmazsa yaklaşık baş hacmine dönülür. Kalkan ve yumruk için hacimlere temas payı eklenir.
+2. **tracks.json** sahneye özel ön hesaplamadır. Her bir olayda temas zamanı, konumu, yönü, toplam hız ve normal bileşen saklanır. **classic.json** hesaplayıcıdaki eski hareketin referansıdır. Solunum evresi, zırh ve dışarıdan takılan silahın şekli gerçek görüntüde fark yaratabilir. Serbest hareket eden hedefler veya keyfî silah geometrisi için çalışma anında yeniden çarpışma çözümü gerekir.
+3. **dynamics.js** iki tarafta hız ve konumu koruyan kübik zaman eğrisi uygular. Darbede silah hareketine küçük bir pay bırakır. El ve ayaklar yeni zamanla tekrar çözülür. İtki yaklaşık olarak J = (1 + e) × vₙ / (1/m + 1/M). Hedefin ilk hızı ihmal edilir. Orak için m = 3,4 kg, hedef için M = 16 kg, e = 0,12 tasarım parametreleridir. Fren süresi saniye olarak min(0,060, 0,022 + 0,00095 × J) seçilmiştir.
+4. Gövde tepkisi x(t) = (J/M) × exp(−10t) × sin(12t) / 12. Bu çıktı ölçeklenerek dönüşlere ve kalçanın geriye kaymasına uygulanır. Baş 31 ms, kollar 52 ms gecikir. **sound.js** rüzgâr, darbe ve metal sesini üretir.
+5. **impact-test.mjs** 112 olayda zamanlamayı, temas öncesi ve sonrası davranışı, geri tepme gecikmelerini, boşa giden hamleleri ve ses genliğini kontrol eder. **motion-test.mjs**, **duel-test.mjs** ve **limb-test.mjs** yeni zaman eğrisini kullanır. Tam fizik simülasyonu ve hareket yakalama verisi yoktur.
+
+İnsan teninde gözeneklerin yüzey normallerine etkisi, yüz bölgesine bağlı pürüzlülük ve kenarlardaki sıcak ışık katkısı düzenlendi. Deri altı ışık taşınımı yaklaşık görsel bir etkidir. Yüz kamerası başın hareketini izler. Kullanıcı kamerayı sürüklediğinde kontrol kendisine geçer.
 
 ## İlk tur
 
@@ -87,6 +108,10 @@ Node.js 24 ile proje klasöründe çalıştırın.
 
 ```sh
 npm ci
+node bake-impact.mjs --classic
+node bake-impact.mjs
+node impact-test.mjs
+node lab.mjs
 node test.mjs
 node compatibility.mjs
 node motion-test.mjs
