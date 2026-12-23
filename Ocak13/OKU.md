@@ -1,6 +1,17 @@
-# Kül Geçidi XII • Ayazkan
+# Kül Geçidi XIII • Ayazkan
 
 HTML tek başına çalışır. Bütün yerleşik modeller, animasyonlar, kod ve dokular dosyanın içindedir. WebGL 2 destekli, donanım hızlandırması açık güncel bir masaüstü tarayıcısı önerilir. Yerel HTML dosyalarının kapalı olduğu ortamlarda dosyayı bir HTTP sunucusundan da açabilirsiniz.
+
+## XIII sürümünde saç, sakal ve omuzluk
+
+**Demir** seçiliyken **Yüz** görünümünü açın. **Kısa kes** ve **Geri tara** arasında geçiş yapın. **Sakal** düğmesi sakal ve bıyığı birlikte açıp kapatır. Taranmış baş etkin olmalıdır. **B** ile ilk başa geçildiğinde eski saçlar geri gelir. Miğfer başı ve üzerindeki tüm telleri gizler.
+
+**Meydan** görünümünde **P** tuşu orak hazırlığının tepesinde durur. Burada **Omuzluk** seçeneğini açıp kapatarak yüzün ne kadarının göründüğünü inceleyebilirsiniz. **1** vuruşu başlatır.
+
+- **Yüz** — Demir'in taranmış başında saç çizgisi, favoriler, kaşlar, bıyık ve çene için ayrı alanlar tanımlandı. Teller taramanın yüzeyindeki üçgenlere bağlıdır. Kısa kesim aynı kökleri kullanan ikinci bir 3B biçimdir. Işık tepkisini telin yönü ve alttaki yüzey belirler. Teller tek tek fizik simülasyonu yapmaz.
+- **Omuzluk** — Kül Nöbeti kürkü göğüsle birlikte döndüğü için kol yukarı kalktığında çenenin önünde kalıyordu. Yeni kürk her omuzluğun kendi çelik yüzeyinden çıkar. Yeni omuz ekipmanı takılınca çelikle birlikte gizlenir. Bu düzenleme dört karakteri de kapsar.
+- **Çizim** — Yüksek ayarda yüz kamerası, çıktı alanının en fazla dört katı kadar örnek alır. Ek örnekler için üst sınır 3,35 milyon pikseldir. Kamera baştan 2,5 metreden uzağa gittiğinde saç, bıyık ve sakal aynı kökleri koruyarak daha az üçgenle çizilir. Yakın ve uzak görünümdeki üçgen sayıları gerçek zamanlı kare hızı ölçümü değildir.
+- **Kapsam** — Diğer yüzler ve saçlar, orak hareketi ve temas zamanları XII ile aynıdır. Hazır ekipmanlarda ve örnek pozlarda denenmiştir. Çok yakından bakıldığında tek tek teller, kenar titreşimi veya bazı açılarda zırh geçişleri fark edilebilir.
 
 ## XII sürümünde orak hazırlığı
 
@@ -165,6 +176,7 @@ node bake-impact.mjs --classic
 node bake-impact.mjs
 node bake-impact.mjs --heavy
 node bake-impact.mjs --heavy --capture
+node groom-test.mjs
 node windup-test.mjs
 node power-test.mjs
 node overhead-test.mjs
@@ -191,6 +203,8 @@ Kiriş ve yay hareketlerini `archery.js`, okun uçuşunu `flight.js`, alevleri `
 `tide.js` ejderhanın üç boyutlu parçalarını ve eklemlerini, `score.js` düello geçişlerini, `groom.js` içlik yakasını ve sakalı, `cloth.js` pelerinin rüzgâr ve dönüşlere verdiği tepkiyi, `optics.js` kamera efektlerini yönetir.
 
 ## Doğrulama
+
+`groom-test.mjs` taranmış baştaki iki kesimin geometrisini, uzaklık değişiminde kullanılan üçgen aralıklarını, sakal ve miğfer görünürlüğünü ve omuz kürkünü denetler. Dört beden ve ırk birleşiminde kaldırıştan indirmenin başına kadar 61 ayrı pozda kürkten alınan noktalara en yakın baş eklemi uzaklığına bakar. Ölçüm, başın gerçek yüzeyine olan uzaklık değildir. `compatibility.mjs` özel omuz ekipmanı takılıp çıkarıldığında kürkün gizlenmesini ve geri gelmesini de sınar.
 
 `windup-test.mjs` dört karakterin üç geri çekiş ayarında toplam 2.652 ara pozu tarar. İki tutuşun başa göre konumunu, dirsek ve bileklerin kemik uzunluklarını, tutuş aralığını, omuzluk dönüşünü ve temas konumunu denetler. Baş ile sap ve kol arasındaki uzaklıklar doğru parçalarından hesaplanır. Bu yaklaşık denetim, her zırhın her bir üçgeninin veya kullanıcı modelinin tüm hareket boyunca çarpışmasız kalacağını garanti etmez.
 

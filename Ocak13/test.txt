@@ -1,4 +1,4 @@
-Kül Geçidi XII • Doğrulama kayıtları
+Kül Geçidi XIII • Doğrulama kayıtları
 node beast-test.mjs • OK
 {
   samples: 193,
@@ -71,6 +71,17 @@ node duel-test.mjs • OK
 
 node flight-test.mjs • OK
 Yay atışları 32 Hedef merkezine en büyük ok ucu uzaklığı (m) 0.07586721743945558
+
+node groom-test.mjs • OK
+Swept hair { vertices: 311654, near: 242429, far: 69225 }
+Beard and moustache { vertices: 223680, near: 167760, far: 55920 }
+Brows { vertices: 7976, near: 4985, far: 4985 }
+Ash pelt { vertices: 19010, near: 13307, far: 13307 }
+Ash pelt { vertices: 19020, near: 13314, far: 13314 }
+{ sex: 0, race: 0, nearest: 0.14353138533513016 }
+{ sex: 0, race: 1, nearest: 0.15261933664993063 }
+{ sex: 1, race: 0, nearest: 0.14530617991575112 }
+{ sex: 1, race: 1, nearest: 0.14350315254918938 }
 
 node impact-test.mjs • OK
 {

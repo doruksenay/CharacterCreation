@@ -71,7 +71,13 @@ export function optics(renderer){
  return function capture(world,c,ctrl,idx,fast,focus){
   if(fast&&!window.__lens){renderer.render(world,c);return}
   renderer.getDrawingBufferSize(d)
-  if(film.width!==d.x||film.height!==d.y)film.setSize(d.x,d.y)
+  // Strand widths can be smaller than one output pixel. For portrait
+  // inspection, integrate extra samples before exposure and bloom.
+  // Cap the render target on dense displays and keep combat at native size.
+  const portrait=idx===1&&!fast
+  const scale=portrait?Math.max(1,Math.min(2,Math.sqrt(3350000/(d.x*d.y)))):1
+  const w=Math.round(d.x*scale),h=Math.round(d.y*scale)
+  if(film.width!==w||film.height!==h)film.setSize(w,h)
   d.set(1/d.x,1/d.y);view.set(c.near,c.far)
   tmp.copy(focus||ctrl.target);tmp.applyMatrix4(c.matrixWorldInverse)
   lens.uniforms.focal.value=Math.max(.16,-tmp.z)

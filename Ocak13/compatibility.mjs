@@ -1,3 +1,4 @@
+import {dressPelt} from './fibres.js'
 import * as T from 'three'
 import {readFile} from 'node:fs/promises'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -10,6 +11,7 @@ T.TextureLoader.prototype.loadAsync=async()=>new T.Texture()
 const model=async path=>(await new GLTFLoader().parseAsync(await file(path),''))
 const actors=await cast(scene,JSON.parse(await readFile(new URL('cast.json',import.meta.url))),await file('cast.bin'),null,await file('vasra.bin'))
 const set=equip(scene,await model('Katalog.glb'))
+dressPelt(set)
 const state={chest:true,shoulder:true,arms:true,pants:true,boots:true,skirt:true,gloves:true,belt:true,cape:true,collar:true,helm:false,race:0,sex:0,weapon:1,shield:true,armor:0}
 function draw(st,act=0,at=0){
  actors.forEach(a=>a.update(st));set.select(st)
@@ -23,6 +25,7 @@ for(const base of ['Alaca','Siper','Lal-Kanat']){
  assert(slot=== (base==='Alaca'?'sword':base==='Siper'?'shield':'shoulder'))
  set.items.add(source,slot,base,actors)
 }
+for(const s of [-1,1])assert(!set.find("K3_Mantle_"+s).getObjectByName("Ash pelt").visible)
 let total=0,worst=0
 const shoulders=new Map()
 for(let race of [0,1])for(let sex of [0,1])for(let armor of [0,1])for(let act of [0,1,2,3,4])for(let i=0;i<=10;i++){
@@ -45,6 +48,7 @@ for(let race of [0,1])for(let sex of [0,1])for(let armor of [0,1])for(let act of
  total++
 }
 set.items.clear('sword');set.items.clear('shield');set.items.clear('shoulder')
+for(const s of [-1,1])assert(set.find('K3_Mantle_'+s).getObjectByName('Ash pelt').visible)
 console.log('Alaca + Siper + Lâl Kanat',total,'poz, en büyük Grip hatası (mm)',1000*worst)
 for(const slot of Object.keys(slots)){
  const ref=new T.Group()

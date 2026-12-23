@@ -1,3 +1,4 @@
+import {coiffure} from './fibres.js'
 // Original scan credit and terms in LeePerrySmith_License.txt (CC BY 3.0).
 // Work in scan coordinates until binding so eyelids and follicles share a frame.
 import * as T from 'three'
@@ -28,63 +29,12 @@ function eyes(parent,blink,gaze){
     diffuseColor.rgb*=.77-.6*smoothstep(-.02,.095,localP.y);
     `).replace('#include <opaque_fragment>',`
     outgoingLight*=.82-.62*smoothstep(.41,1.,abs(dx));
-    outgoingLight+=vec3(.72,.84,.91)*.89*exp(-1.1*pow(length((d-vec2(-.32,.32))*vec2(6.,9.)),2.));
+    outgoingLight+=vec3(.72,.84,.91)*1.48*exp(-1.1*pow(length((d-vec2(-.28,.184))*vec2(6.8,7.)),2.));
     #include <opaque_fragment>`)
   }
   let o=new T.Mesh(new T.SphereGeometry(.38,52,38),mat)
   o.position.set(.603*sign,1.55,1.417);parent.add(o)
  }
-}
-function growth(head,g){
- let seed=24
- const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223|0)>>>0)/4294967296
- const p=g.attributes.position,n=g.attributes.normal,ii=g.index.array
- const positions=[],colors=[],bases=[],tints=[]
- function fiber(a,b,c,r,col,facial){
-  const d=b.clone().sub(a).normalize()
-  const u=d.clone().cross(V(rnd()-.5,rnd()-.5,rnd()-.5)).normalize().multiplyScalar(r)
-  const pos=facial?bases:positions,cl=facial?tints:colors
-  const pt=(v,k,l)=>{pos.push(v.x+k*u.x,v.y+k*u.y,v.z+k*u.z);cl.push(col.r*l,col.g*l,col.b*l)}
-  pt(a,-1,.21);pt(a,1,.21);pt(b,-.7,.79)
-  pt(b,-.7,.79);pt(a,1,.21);pt(b,.7,.79)
-  pt(b,-.7,.79);pt(b,.7,.79);pt(c,0,1.3)
- }
- for(let i=0;i<ii.length;i+=3){
-  const pa=V().fromBufferAttribute(p,ii[i]),pb=V().fromBufferAttribute(p,ii[i+1]),pc=V().fromBufferAttribute(p,ii[i+2])
-  const n0=V().fromBufferAttribute(n,ii[i]),n1=V().fromBufferAttribute(n,ii[i+1]),n2=V().fromBufferAttribute(n,ii[i+2])
-  const count=Math.min(220,pa.clone().sub(pb).cross(pc.clone().sub(pa)).length()*433+rnd())
-  for(let j=1;j<=count;j++){
-   let u=rnd(),v=rnd()
-   if(u+v>1){u=1-u;v=1-v}
-   const pos=pa.clone().multiplyScalar(1-u-v).addScaledVector(pb,u).addScaledVector(pc,v)
-   const N=n0.clone().multiplyScalar(1-u-v).addScaledVector(n1,u).addScaledVector(n2,v).normalize()
-   const {x,y,z}=pos,X=Math.abs(x),k=x<0?-1:1
-   const line=.48+1.74*S(z,-1.46,1.1)+.57*S(z,1.12,1.67)+.21*S(X,.1,1.03)+.044*Math.sin(x*9)
-   let hair=y>line+.149*(rnd()-.5)&&X<1.66
-   const lip=y>.055-.15*X&&y<.334-.19*X&&X<.703&&z>1.63&&y>.104-.195*X
-   const jaw=y<-.086+.88*X+.087*Math.sin(5*X)+.128*(rnd()-.5)&&y>-.88+.323*X&&z>.88-.48*X&&X<1.35&&!(X<.685&&Math.abs(y-.033)<.207-.104*X)
-   if(!hair&&!lip&&!jaw)continue
-   if(!hair&&(N.z<.04||rnd()>.88))continue
-   const top=S(y,2.36,3.48),strand=Math.sin(21*x+4*y+6*z)
-   const length=hair?(.225+top*.54)*(.56+rnd()*.43+.137*strand):lip?.036+rnd()*.076:(.28+.72*rnd())*(.076+.066*S(1-X,0,.9))
-   const dir=hair?V(-.71+Math.sin(5*y+2*x)*.22+.18*strand,.61+.12*strand,-1.21):V(lip?k*.51+(rnd()-.5)*.44:-x*.39+.4*(rnd()-.5),-1,.11)
-   if(hair)dir.projectOnPlane(N).normalize().addScaledVector(N,.349+.043*strand)
-   else dir.normalize().addScaledVector(N,.42)
-   const base=pos.clone().addScaledVector(N,-.009)
-   const mid=pos.clone().addScaledVector(dir,.54*length).addScaledVector(N,.017)
-   const end=pos.clone().addScaledVector(dir,length).addScaledVector(N,hair?-.226*length:-.01)
-   end.x+=.026*(rnd()-.5)
-   const color=new T.Color(rnd()<(hair?.004:.028)?0x676065:0x36261f).multiplyScalar(.24+1.25*rnd())
-   fiber(base,mid,end,(hair?.013:.0081)*(.53+.48*rnd()),color,!hair)
-  }
- }
- const add=(p,c)=>{
-  const f=new T.BufferGeometry()
-  f.setAttribute('position',new T.Float32BufferAttribute(p,3));f.setAttribute('color',new T.Float32BufferAttribute(c,3));f.computeVertexNormals()
-  const m=new T.Mesh(f,new T.MeshStandardMaterial({vertexColors:true,roughness:.925,side:T.DoubleSide}))
-  m.castShadow=m.receiveShadow=true;head.add(m);return m
- }
- return [add(positions,colors),add(bases,tints)]
 }
 export async function portrait(actor,raw,images,grain){
  const load=async(buf,i)=>{
@@ -117,24 +67,26 @@ export async function portrait(actor,raw,images,grain){
  }
  g.setIndex(idx);g.computeVertexNormals()
  const mat=new T.MeshStandardMaterial({map,normalMap,normalScale:new T.Vector2(.81,-.81),roughness:.52,color:0xe9d3bd})
- const blink={value:0},gaze={value:new T.Vector2()},beard={value:1}
+ const blink={value:0},gaze={value:new T.Vector2()},beard={value:1},cropped={value:0}
  mat.onBeforeCompile=s=>{
   frag(s)
-  Object.assign(s.uniforms,{blink,beard,grit:{value:grain},spec:{value:spec}})
-  s.fragmentShader=vs+'uniform sampler2D spec,grit;uniform float blink,beard;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.vertexShader='attribute vec3 roots; varying vec3 growthMask;\n'+s.vertexShader.replace('localP=position;', 'localP=position;growthMask=roots;')
+  s.fragmentShader='varying vec3 growthMask;\n'+s.fragmentShader
+  Object.assign(s.uniforms,{blink,beard,cropped,grit:{value:grain},spec:{value:spec}})
+  s.fragmentShader=vs+'uniform sampler2D spec,grit;uniform float blink,beard,cropped;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   vec3 p=localP; float x=abs(p.x),y=p.y,z=p.z;
   vec2 sampleAt=(p.xy+vec2(.61,.37)*z);
   float noise1=texture2D(grit,sampleAt*.275).r-.5;
   float noise2=texture2D(grit,sampleAt*.062).b-.5;
-  float line=.48+1.74*smoothstep(-1.46,1.1,z)+.57*smoothstep(1.12,1.67,z)+.21*smoothstep(.1,1.03,x)+.044*sin(p.x*9.);
-  diffuseColor.rgb*=1.+.28*noise1+.255*noise2;
-  diffuseColor.rgb*=1.-.966*smoothstep(-.068,.218,p.y-line+noise2*.092);
-  float whisker=(1.-smoothstep(.0,.27,y+.086-.88*x-.087*sin(5.*x)+noise2*.168))*smoothstep(.66,1.,z+.38*x)*(1.-smoothstep(1.18,1.45,x))*smoothstep(-.82,-.55,y);
-  whisker*=smoothstep(.165,.32,abs(y-.033)+.25*x);
-  float stash=smoothstep(.01,.167,y+.29*x)*(1.-smoothstep(.266,.495,y+.19*x))*(1.-smoothstep(.586,.775,x))*smoothstep(1.49,1.73,z);
-  whisker=max(whisker,.8*stash);
+  diffuseColor.rgb*=1.+.16*noise1+.144*noise2;
+  float contour=.12+1.98*smoothstep(-1.61,-.14,z)-.55*smoothstep(.31,.73,z)+.83*smoothstep(.73,1.25,z)+.56*smoothstep(1.26,1.81,z)
+     +.065*sin(4.*p.x+.3)*smoothstep(1.,1.62,z)-.13*exp(-7.*x*x)+.028*sin(17.*p.x+3.*z);
+  float hairline=smoothstep(-.195,.154,y-contour+.102*noise1+.077*noise2)*(1.-smoothstep(1.578,1.68,x));
+  float depth=hairline*(1.-cropped*.33*(1.-smoothstep(0.,.438,y-contour)));
   
-  diffuseColor.rgb*=1.-beard*.716*whisker;
+  float tuft=smoothstep(.0,.872,max(growthMask.g,growthMask.b)+.092*noise2+.027*noise1);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.013,.0093)*(1.+.26*noise1+.12*noise2),depth*.991);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.026,.014,.009)*(1.+.20*noise1),beard*tuft*.965);
   if(z>1.2){
    float a=(x-.603)/.266,b=y-1.55-.024*a;
    float shape=pow(max(0.,1.-a*a),.76);
@@ -147,7 +99,7 @@ export async function portrait(actor,raw,images,grain){
    diffuseColor.rgb*=1.-.61*eye*(1.-smoothstep(0.,.021,upperLid));
    diffuseColor.rgb*=1.-.44*eye*(1.-smoothstep(0.,.054,abs(b-lo+.092*shape)));
    float browArch=abs(y-1.928-.105*a+.087*a*a);
-   diffuseColor.rgb*=1.-.72*(1.-smoothstep(.028,.103,browArch+.042*noise2))*(1.-smoothstep(1.11,1.71,abs(a)));
+   diffuseColor.rgb*=1.-.39*(1.-smoothstep(.028,.103,browArch+.042*noise2))*(1.-smoothstep(1.11,1.71,abs(a)));
    diffuseColor.rgb*=1.-.55*exp(-pow(abs((y-1.57)/.292),2.)-a*a*.575);
    float cleft=abs(p.x+.804-.27*(y-1.49)+.011*noise2);
    float mark=(1.-smoothstep(.0,.025,cleft))*smoothstep(.865,1.241,y)*(1.-smoothstep(1.953,2.326,y));
@@ -156,6 +108,8 @@ export async function portrait(actor,raw,images,grain){
   `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
     roughnessFactor=clamp(.665-.223*texture2D(spec,vMapUv).r+.152*noise1,.446,.81);`)
   .replace('#include <opaque_fragment>',`
+    float cover=max(depth,tuft*beard);
+    outgoingLight=mix(outgoingLight,(reflectedLight.directDiffuse*.52+diffuseColor.rgb*.57+reflectedLight.indirectDiffuse*.81),cover);
     outgoingLight+=vec3(.292,.078,.044)*reflectedLight.indirectDiffuse*pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.);
     #include <opaque_fragment>`)
  }
@@ -174,11 +128,12 @@ export async function portrait(actor,raw,images,grain){
   root.add(o)
  }
  eyes(root,blink,gaze)
- const [hair,whiskers]=growth(root,g)
+ const [hair,whiskers]=coiffure(root,g)
  return {update(st){
   root.visible=st.scan&&!st.helm&&st.race===0&&st.sex===0
   if(!root.visible)return
-  beard.value=st.beard?1:0;whiskers.visible=!!st.beard;hair.visible=!st.hair
+  beard.value=st.beard?1:0;whiskers.visible=!!st.beard
+  cropped.value=hair.morphTargetInfluences[0]=st.hair?1:0
   for(const o of actor.face.children)if(o!==root)o.visible=false
  },tick(t,action,closing){blink.value=closing;gaze.value.set(.012*Math.sin(1.93*t)+action*.01,.004+.009*Math.sin(1.6*t))}}
 }

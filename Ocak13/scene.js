@@ -1,3 +1,4 @@
+import {dressPelt} from './fibres.js'
 import {portrait,cowl} from './portrait.js'
 import {gravel} from './ground.js'
 import {finish} from './iron.js'
@@ -94,6 +95,7 @@ async function init(){
      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+.082+(n-.5)*.66,.14,.94);')
   }
  }
+ dressPelt(equipment)
  cowl(equipment.find('K4'),grain)
  const ripple=drape(equipment.find('12'))
  const actors=await cast(hero,JSON.parse($('meta').textContent),body,grain,animal)
@@ -368,7 +370,7 @@ async function init(){
   pick('sex',st.sex);pick('armor',st.armor);pick('weapons',st.weapon);pick('palette',st.tint);pick('angles',idx)
   toggle($('beard'),st.beard);$('beard').style.display=st.sex||cat?'none':'block'
   buttons('angles')[4].hidden=st.weapon===2;buttons('angles')[1].textContent=st.helm?'Miğfer':'Yüz'
-  $('hair').textContent=cat?st.hair?'Bozkır kürkü':'Kış kürkü':st.hair?'İlk saç':'Saçı değiştir'
+  $('hair').textContent=cat?st.hair?'Bozkır kürkü':'Kış kürkü':st.scan&&!st.sex?st.hair?'Geri tara':'Kısa kes':st.hair?'İlk saç':'Saçı değiştir'
   $('hair').style.gridColumn=st.sex||cat?'1/-1':'auto'
   for(let [m,col] of colors){m.color.copy(col);if(st.tint)m.color.set([0,0x283854,0x344a37,0x252629][st.tint]).multiplyScalar(m.name.includes('Cobalt')?1.47:1)}
   for(let i=0;i<2;i++){const s=i*2-1;feet[i].position.set(s*(st.sex?.154:.166),.0015,s*.089+.031)}
