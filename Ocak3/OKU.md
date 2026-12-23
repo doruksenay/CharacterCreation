@@ -1,0 +1,74 @@
+# Kül Geçidi III
+
+HTML tek başına çalışır. Bütün yerleşik modeller, animasyonlar, kod ve dokular dosyanın içindedir. WebGL 2 destekli, donanım hızlandırması açık güncel bir masaüstü tarayıcısı önerilir. Yerel HTML dosyalarının kapalı olduğu ortamlarda dosyayı bir HTTP sunucusundan da açabilirsiniz.
+
+## Karakter ve ekipman
+
+İnsanlarda Demir ve Seren, Vaşra ırkında Karan ve Lâl seçilebilir. Vaşra modelleri farklı omuz ölçüsü, öne eğimli duruş, yüksek topuk eklemi, pati, hareketli kuyruk ve iki kürk rengi kullanır. Miğfer yüzü ve kulakları örter. Aynı kılıç, orak, kalkan, Kül Nöbeti ve Mercan setleri her iki ırkta da çalışır. Irk veya beden seçimini değiştirdiğinizde ekipman korunur.
+
+Kılıç sağ elde, Siper kalkanı sol eldedir. Kılıcı seçmek kalkanı da takar. **Siper kalkanı** düğmesiyle sol eli boşaltabilirsiniz. Orak iki eli kullanır. **Tümünü çıkar** silahları ve zırhları kaldırır. Temel giysi opaktır. Bel dikişinin üst ve alt kenarları gömlekle pantolon arasında kemik ağırlıklarını paylaşır.
+
+## Kontroller
+
+| Tuş veya kontrol | Hareket |
+| --- | --- |
+| 1 | Kılıçla çapraz kesiş, dönüş ve saplama. Orakla iki elli biçme serisi |
+| 2 | Yüksek gard, iki darbe tepkisi ve toparlanma |
+| 3 | Ağırlık aktararak geriye adım ve dönüş |
+| 4 | Kalkan darbesi ve kılıçla karşı vuruş. Kalkan yoksa silaha uygun karşı saldırı |
+| Boşluk | Durdur veya devam et |
+| H veya sahneye çift tıklama | Arayüzü gizle veya göster |
+| Tekrar ve ½ hız | Hareketi döngüye al veya yavaşlat |
+| Zaman çubuğu | Son seçilen hareketin bir anına git ve durdur |
+| Sürükleme ve tekerlek | Kamerayı çevir ve yakınlaştır |
+
+Hareket sürerken başka bir saldırı seçerseniz sıraya alınır. Görsel hareketlerde kılıcın ucu ve kalkan yüzü ayrı yollar izler. Kılıç ve orak için erişim sınırı, omuz ve bilek konumları kullanılarak hesaplanır. Kalkan ayrı bir sol el hedefidir. Ekrandaki karakter gösterim amaçlıdır. Hasar, hedef takibi, rakip, ağ ve isabet sistemi bu sürümde yoktur.
+
+## Yeni eşya denemesi
+
+1. **Yeni ekipman yükle** bölümünü açın. **GLB seç** ile örnek `Alaca.glb` kılıcını yükleyin.
+2. Ardından aynı menüden `Lal-Kanat.glb` omuzluğunu yükleyin. Kırmızı taşlı omuzluk iki tarafta da görünür. `Siper.glb` ise sahnedeki kalkanın ayrı bir dosyaya aktarılmış hâlidir.
+3. İnsan ve Vaşra arasında geçiş yapın. Aynı eşya elde kalır. Kılıcın kabzası ve kalkanın tutacağı ayrı bağlanır.
+4. Özel bir eşyanız varsa uygun yuvayı seçip GLB'yi yükleyin. Dosyalar oturum boyunca tarayıcıda kalır. × ile bir dosyayı kaldırabilir, **Sıfırla** ile bütün yüklemeleri temizleyebilirsiniz.
+
+### Üretim sözleşmesi
+
+Statik, nötr pozda bir parça hazırlayın. Dikey eksen +Y, ön yüz +Z olmalı. Doku ve ağları aynı GLB içine gömün. Harici dosya başvuruları, sıkıştırılmış özel kodekler, kendi iskeletini taşıyan modeller ve 650.000 köşeden büyük parçalar desteklenmez. Silahı uç yukarı, kalkanı ön yüz +Z ve sap dik olacak şekilde hazırlayın. Tutma merkezine **Grip** adında boş bir düğüm koyun. Orakta bu nokta iki elin ortasıdır. Referans sap merkezleri arası uzaklık 45 cm'dir. Grip olmadan kontrol noktası model sınırlarından tahmin edilir.
+
+İsteğe bağlı `extras.slot` alanı sahnede veya ilk düzeydeki bir düğümde tanımlanır. Alan varsa açılır menüden önceliklidir. Kabul edilen değerler aşağıdadır.
+
+| Değer | Yöntem |
+| --- | --- |
+| sword, scythe, shield | Kavrama merkezi ve referans boyu ile normalleştirme |
+| helm, chest, collar, belt, skirt, cape | Mevcut setin yuva hacmine oturtma ve baş, göğüs veya kalça dönüşümünü izleme |
+| shoulder, arms, gloves | Tek parça yüklenir. X pozitif taraftaki omuzluk ve kolluk karşı tarafa aynalanır. Kolluğun uzun ekseni +Y boyunca dirsekten bileğe uzanır. Eldiven kapalı kavrama modelidir, boş elde varsayılan hareketli eldiven kullanılır. |
+| pants | Bacaklar ayrık ve nötr pozda tek pantolon. En yakın referans köşelerinden kemik ağırlığı aktarımı |
+| boots | Tek bot. Kaval kemiği ve bilek arasındaki yükler yüksekliğe göre aktarılır. |
+
+Bu düzen uyumlu bir parçanın ırk başına kopyalanmasını gerektirmez. Herhangi bir 3B dosyanın doğru yönü, kavrama noktası veya kıyafet tipi kendiliğinden bilinemez. Aşırı geniş süsler, uzun etekler ve farklı pozlarda modellenmiş giysiler ayrıca kontrol edilmelidir. Kumaş, örgü ve kuyruk hareketleri yaklaşık hesaplanır. Hızlı dönüşlerde yüzeyler yer yer kesişebilir.
+
+## Kaynaktan derleme
+
+Node.js 24 ile proje klasöründe çalıştırın.
+
+```sh
+npm ci
+node test.mjs
+node compatibility.mjs
+node build.mjs
+```
+
+HTML üst dizinde oluşturulur. `rig.js` karakter ve silah çözümlerini, `combat.js` hareket yollarını, `fit.js` beden profillerini ve dikişleri, `items.js` sonradan gelen parçaları, `shield.js` kalkanı, `feline.js` Vaşra anatomisini yönetir. `node blade.mjs` Alaca ve Siper dosyalarını, `node mantle.mjs` Lâl Kanat omuzluğunu üretir. Hazır Vaşra kafası `vasra.bin` içindedir. Yeniden üretmek isterseniz NumPy, SciPy, scikit-image ve fast-simplification kurulu bir ortamda `python sculpt.py` çalıştırın. `Katalog.glb` önceki sürümden gelen temel ekipman kütüphanesidir. Karakterlerin tamamını gösteren dosya HTML'dir.
+
+## Doğrulama
+
+`test.mjs` iki ırk, iki beden, iki set, dört elde taşıma seçeneği, beş hareket durumu ve her biri için 61 örnek kontrol eder. Toplam 9.760 pozda kemiklerin sayısal geçerliliği, el ve sap merkezleri, bilek ve önkol birleşimi ölçülür. Ayrıca kılıç hattından alınan örneklerin yaklaşık kalkan hacmine girip girmediği denetlenir. Bu kontroller tüm üçgenler için fiziksel çarpışma garantisi vermez.
+
+`compatibility.mjs` Alaca, Siper ve Lâl Kanat dosyalarını 440 pozda yüklenmiş eşya olarak sınar. İki omuzluğun ayna yönleri ve konumlarının set değiştirince korunması da kontrol edilir. 14 yuvanın hepsine sentetik bir deneme modeli bağlayıp iki ırk ve iki bedende görünürlüğünü ve dönüşümlerini kontrol eder. Ölçüm çıktıları `test.txt` içindedir.
+
+## Kaynak ve lisanslar
+
+- Vaşra başı ve kürkü, kalkan, Alaca, Lâl Kanat, hareketler ve uyarlama sistemi bu proje için oluşturuldu.
+- İnsan bedenleri, ten, saç ve temel giysiler MakeHuman topluluğunun CC0 varlıklarına dayanır. [MakeHuman](https://github.com/makehumancommunity/makehuman) ve [varlık kütüphanesi](https://github.com/ffunch/vrm-avatar-maker/tree/1435345c66da752e0e7a3b6cbae2c09bb1766c98). Yazar listesi MAKEHUMAN-ASSETS.md içindedir. Kütüphanenin bir bölümü kullanılmıştır.
+- [Spruit Sunrise](https://polyhaven.com/a/spruit_sunrise), Poly Haven, CC0. Çevre aydınlatması Three.js r174 örneklerinden alındı.
+- [Three.js](https://threejs.org/), MIT. Lisans THREE-LICENSE.txt ve tek dosyalık uygulama içindedir.

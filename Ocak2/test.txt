@@ -1,3 +1,0 @@
-Poz sayısı 1968
-En büyük eldiven / sap merkezi farkı (mm) 2.305551267378102e-13
-En büyük bilek / önkol farkı (mm) 9.305364597889228e-13

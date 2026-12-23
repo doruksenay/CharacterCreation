@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Kül Geçidi • Teçhizat</title>
+<html lang="tr"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Kül Geçidi III • Teçhizat</title>
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <style>
 :root{--gold:#eac18a;--line:#d7bf9554;--paper:#f2ebdc;--fade:#bec2bf;--gap:clamp(18px,3.3vw,70px)}
@@ -54,6 +54,54 @@ footer,#battle{bottom:16px;gap:3px}footer{left:14px}#battle{left:auto;right:14px
 #battle button,footer button{font-size:12px;padding:8px}
 }
 @media(max-width:390px){footer{left:6px}#battle{right:6px}footer button,#battle button{font-size:11px;padding:8px 5px}.tools button{font-size:11px;padding:6px}}
+button{border-radius:2px}
+.rack{max-height:94%;padding:2px 14px 9px;background:linear-gradient(128deg,#0c1116f0,#11161df2);backdrop-filter:blur(11px)}
+.rack label{margin:12px 0 6px;font-size:10px}
+.rack button{padding-block:6px}
+#offhand{display:flex;align-items:center;justify-content:space-between;margin-top:6px;border:1px solid #d7bf9529;padding-left:10px;color:#c6c4bd;font-size:12px}
+#offhand button{min-width:61%;font-size:12px}
+#shield:disabled{opacity:.68;cursor:default;color:#acb4ba;background:transparent;border:0}
+#groom button:only-child{grid-column:1/-1}
+#shield.on:before{content:"◆ ";color:var(--gold);font-size:10px}
+.slots button{padding-block:5px}
+#import{border-top:1px solid #d7bf952c;padding:10px 0 5px;margin-top:10px;font-size:12px}
+#import summary{cursor:pointer;color:#e2c39a}
+#import select{color:var(--paper);font:inherit;background:#19212a;border:1px solid #dacbaa53;padding:5px;flex:1}
+#message{font-size:11px;color:#afb7bd;line-height:1.5}
+#added button{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;width:100%;font-size:11px;margin-top:4px}
+#sequence{position:absolute;left:var(--gap);bottom:calc(4vh + 62px);width:clamp(157px,16.3vw,246px);pointer-events:auto}
+.take{display:flex;gap:5px;align-items:center}
+.take button{padding:4px 6px;font-size:11px}
+.take output{color:#eac18a;margin-left:auto;font-size:11px;text-align:right}
+#time{width:100%;height:3px;margin:12px 0 2px;cursor:pointer;accent-color:#d9b279}
+#palette{margin-top:6px}
+#battle{left:47.3%;gap:4px}
+#battle button,footer button{padding:10px clamp(6px,.83vw,15px);font-size:13px}
+#battle button{background:#101419dc}
+#battle button.on,#battle button:hover,footer button.on{background:#59412bcc;color:#ffe0a5}
+@media(max-height:786px){
+.rack label{margin:8px 0 5px}
+.rack .split button{padding-block:5px}
+.rack .slots button{padding-block:4px}
+}
+@media(min-width:861px) and (max-width:1110px){
+#battle{left:49%;gap:3px}#battle button,footer button{padding:9px 6px;font-size:12px}
+#battle small{display:none}
+}
+@media(max-width:860px),(max-height:550px){
+ .rack{max-height:calc(100% - 78px);width:min(310px,93vw)}
+ header h1{font-size:30px}header .brand{letter-spacing:4px}
+ .tools{bottom:102px}#sequence{left:50%;transform:translateX(-50%);width:min(96vw,490px);bottom:57px;display:flex;gap:8px;align-items:center;justify-content:center}
+ #time{width:30%;margin:0 5px}.take output{display:none}
+ #battle{left:auto;right:12px;gap:3px}#battle button,footer button{font-size:11px;padding:7px 5px}
+ #spin{display:none}footer{left:12px}
+}
+@media(max-width:410px){#battle{right:5px}footer{left:5px}#battle button,footer button{padding:8px 4px;font-size:10px}}
+@media(max-width:343px){footer{bottom:56px}#sequence{width:64%;left:auto;right:7px;transform:none}#battle{left:6px;right:6px;justify-content:center}}
+@media(max-height:550px) and (orientation:landscape){.tools{left:10px;bottom:76px;transform:none;display:grid}.tools button{width:66px}#sequence{bottom:14px;left:29%;width:26%}#time{display:none}}
+#battle .queued{border-bottom:2px solid #ebc79a}
+@media(max-height:730px) and (min-width:861px){.tools button{padding:7px 10px}.rack{max-height:94%;overflow-y:auto}.rack label{margin:5px 0}.rack .slots button{padding-block:3px}#sequence{bottom:12vh}}
+@media(min-width:861px) and (max-width:970px){.rack{right:14px;width:214px}.tools,header,#sequence,footer{left:14px}.rack{padding-inline:9px}#battle{left:48%}}
 </style></head>
 <body>
 <div id="stage"></div><div id="veil"></div>
@@ -62,18 +110,25 @@ footer,#battle{bottom:16px;gap:3px}footer{left:14px}#battle{left:auto;right:14px
 <nav class="tools" id="angles"><label>İncele</label><button>Tam boy</button><button>Yüz</button><button>Zırh</button><button>Tutuş</button><button>Silah</button></nav>
 <button id="drawer">Teçhizat</button>
 <div class="rack" id="rack">
-<label>Karakter</label>
-<div class="split" id="sex"><button>Erkek</button><button>Kadın</button></div>
-<div class="split" style="margin-top:5px"><button id="hair">Saçı değiştir</button><button id="beard">Sakal</button></div>
+<label>Irk ve beden</label>
+<div class="split" id="race"><button>İnsan</button><button>Vaşra</button></div>
+<div class="split" style="margin-top:5px" id="sex"><button>Erkek</button><button>Kadın</button></div>
+<div class="split" id="groom" style="margin-top:5px"><button id="hair">Saçı değiştir</button><button id="beard">Sakal</button></div>
 <label>Zırh seti</label><div class="split" id="armor"><button>Kül Nöbeti</button><button>Mercan</button></div>
-<label>Silah</label><div class="split" id="weapons"><button>Orak</button><button>Kılıç</button><button>Silahsız</button></div>
+<label>Ana el</label><div class="split" id="weapons"><button>Orak</button><button>Kılıç</button><button>Silahsız</button></div>
+<div id="offhand"><span>Sol el</span><button id="shield">Siper kalkanı</button></div>
 <label>Parçalar</label>
 <div class="slots" id="slots"></div>
 <div class="split" style="margin-top:10px"><button id="strip">Tümünü çıkar</button><button id="dress">Tümünü giy</button></div>
+<details id="import"><summary>Yeni ekipman yükle</summary>
+<div style="display:flex;gap:5px;margin:8px 0"><select id="kind" aria-label="Ekipman türü"></select><button id="choose">GLB seç</button></div>
+<input type="file" accept=".glb" id="model" hidden>
+<div id="message">Yukarı yön +Y, ön yüz +Z. Silahlarda Grip noktası önerilir.</div><div id="added"></div></details>
 <div id="palette"><button style="background:#884a30" aria-label="Özgün renk"></button><button style="background:#384f69" aria-label="Lacivert"></button><button style="background:#37503c" aria-label="Yosun"></button><button style="background:#222529" aria-label="Füme"></button><button id="reset">Sıfırla</button></div>
 </div>
+<div id="sequence"><div class="take"><button id="loop">Tekrar</button><button id="slow">½ hız</button><output id="phase">Bekleme</output></div><input id="time" aria-label="Hareket konumu" type="range" min="0" max="1000" value="0"></div>
 <footer><button id="clean" title="Menüyü gizle (H). Çift tıklayarak geri dön.">Gizle</button><button id="spin">Döndür</button><button id="stop" title="Duraklat (Boşluk)">Duraklat</button></footer>
-<div id="battle"><button><small>1</small>Saldır</button><button><small>2</small>Savun</button><button><small>3</small>Geri çekil</button></div>
+<div id="battle"><button><small>1</small>Seri saldırı</button><button><small>2</small>Savunma</button><button><small>3</small>Geri adım</button><button id="counter"><small>4</small>Kalkan darbesi</button></div>
 </main><div id="busy">Kül Geçidi yükleniyor…</div>
 <script id="data" type="text/plain">PLACECAST</script><script id="meta" type="application/json">PLACEMETA</script>
 <script>PLACEJS</script></body></html>

@@ -1,3 +1,8 @@
+import {companion} from './feline.js'
+import {profile,seam,waistband,linedBoot} from './fit.js'
+import {makeShield} from './shield.js'
+import {motion} from './combat.js'
+import {socketLibrary} from './items.js'
 import * as T from 'three'
 const V=(...a)=>new T.Vector3(...a),Q=()=>new T.Quaternion(),X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1)
 const diff=(a,b)=>a.clone().sub(b),scaled=(a,t)=>a.clone().multiplyScalar(t),move=(a,q,b)=>a.clone().applyQuaternion(q).add(b)
@@ -18,7 +23,7 @@ function hinge(a,b,u,l,pole){
  const h=Math.min(u,(u*u+d*d-l*l)/(2*d))
  return a.clone().addScaledVector(n,h).addScaledVector(pole.projectOnPlane(n).normalize(),Math.sqrt(Math.max(.00002,u*u-h*h)))
 }
-export async function cast(scene,desc,data,grain){
+export async function cast(scene,desc,data,grain,animal){
  const f=([i,n])=>new Float32Array(data,i,n),u=([i,n])=>new Uint8Array(data,i,n),idx=([i,n])=>new Uint16Array(data,i,n)
  const tex={}
  await Promise.all(Object.entries(desc.tex).map(async ([name,raw])=>{
@@ -30,7 +35,10 @@ export async function cast(scene,desc,data,grain){
   for(const [k,ps] of Object.entries(rest))joints[k]=ps.map(p=>V(...p))
   for(const k of desc.bones){const b=bones[k]=new T.Bone();b.name=k;root.add(b)}
   const skeleton=new T.Skeleton(Object.values(bones));skeleton.calculateInverses()
-  const filters=[]
+  const filters=[],mid={chest:desc.bones.indexOf('chest'),hips:desc.bones.indexOf('hips')}
+  const y0=joints.spine05[0].y
+  const waistBand=waistband(root,skeleton,sex,y0,mid)
+  const restJ=Object.fromEntries(Object.entries(joints).map(([k,p])=>[k,p.map(v=>v.clone())]))
   for(const [name,w] of Object.entries(parts)){
    const g=new T.BufferGeometry(),a=(k,x,n)=>g.setAttribute(k,new T.BufferAttribute(x,n))
    a('position',f(w.p),3);a('normal',f(w.n),3);a('uv',f(w.uv),2)
@@ -104,15 +112,21 @@ export async function cast(scene,desc,data,grain){
     float luma=dot(diffuseColor.rgb,vec3(.26,.52,.22));diffuseColor.rgb=vec3(.009,.007,.006)+luma*vec3(1.,.845,.74);`)}
    }
    if(['shirt','skin','short','pants'].includes(name)){
+    if(name!=='skin')seam(g,name,sex,y0,mid)
     const pos=g.attributes.position
     const orig=pos.array.slice(),chest=sex?1.364:1.483,knee=sex?.479:.55
     filters.push(st=>{
      pos.array.set(orig)
      for(let i=0;i<pos.count;i++){
       let x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
-      if(name==='shirt'){
-       const tail=1.-T.MathUtils.smoothstep(y,chest-.428,chest-.312)
-       x*=1-.235*tail;z*=1-.49*tail;pos.setXYZ(i,x,y,z)
+      if(st.race===1){
+       const scale=.0+T.MathUtils.smoothstep(y,y0+.078,y0+.288)
+       x+=.132*scale*T.MathUtils.clamp(x,-.343,.343);z*=1+.065*scale
+       pos.setXYZ(i,x,y,z)
+      }
+      if(name==='shirt'&&y<y0+.029){
+       const shrink=1-.22*(1-T.MathUtils.smoothstep(y,y0-.035,y0+.025))
+       x*=shrink;z*=shrink;pos.setXYZ(i,x,y,z)
       }
       if(st.chest&&(name==='shirt'||name==='skin')&&y>chest-.55&&y<chest+.068){
        let factor=(1-T.MathUtils.smoothstep(Math.abs(x),.136,.210))*(1-T.MathUtils.smoothstep(y,chest-.025,chest+.067))
@@ -151,9 +165,19 @@ export async function cast(scene,desc,data,grain){
    }
    if(w.zone){
     let zones=u(w.zone)
+    if(name==='skin'){
+     zones=zones.slice()
+     const p=g.attributes.position
+     for(let i=0;i<zones.length;i++){
+      let z=index[i*3],y=p.getY(z)
+      if(zones[i]===1&&y>(sex?.693:.76)&&Math.abs(p.getX(z))<.26)zones[i]=6
+      if(zones[i]===0&&y<y0+.025&&Math.abs(p.getX(z))<.243)zones[i]=6
+     }
+    }
     filters.push(st=>{
-     let hide=[false,st.pants,st.boots||st.pants,st.helm,st.gloves,st.gloves]
+     let hide=[false,st.pants,st.boots||st.pants,st.helm||st.race===1,st.gloves,st.gloves,true]
      if(name==='pants')hide[2]=st.boots
+     if(name==='skin'&&st.race===1)hide[2]=true
      let dst=new Uint16Array(index.length),n=0
      for(let i=0;i<zones.length;i++)if(!hide[zones[i]]){dst[n++]=index[3*i];dst[n++]=index[3*i+1];dst[n++]=index[3*i+2]}
      g.index.array.set(dst);g.index.needsUpdate=true;g.setDrawRange(0,n)
@@ -169,26 +193,25 @@ export async function cast(scene,desc,data,grain){
   }
   const update=st=>{
    root.visible=sex===st.sex;if(!root.visible)return
-   face.visible=!st.helm;mesh.hair.visible=!st.hair;mesh.alt.visible=!!st.hair
+   const cat=st.race===1;species.set(st)
+   waistBand.visible=true
+   for(const [name,pts] of Object.entries(restJ))pts.forEach((p,i)=>{
+    let a=joints[name][i];a.copy(p)
+    if(cat&&/upperarm|lowerarm|wrist|finger/.test(name))a.x+=.132*T.MathUtils.clamp(p.x,-.343,.343)
+   })
+   face.visible=!st.helm&&!cat;mesh.hair.visible=!st.hair;mesh.alt.visible=!!st.hair
    if(mesh.mustache)mesh.mustache.visible=mesh.beard.visible=st.beard
    mesh.pants.visible=st.pants;mesh.short.visible=!st.pants
-   mesh.mitten0.visible=st.gloves&&st.weapon===2;mesh.mitten1.visible=st.gloves&&st.weapon!==0
+   mesh.mitten0.visible=st.gloves&&st.weapon===2;mesh.mitten1.visible=st.gloves&&st.weapon!==0&&!(st.weapon===1&&st.shield)
    filters.forEach(fn=>fn(st))
+   for(const k of ['mitten0','mitten1'])mesh[k].geometry.attributes.position.array.set(mesh.skin.geometry.attributes.position.array),mesh[k].geometry.attributes.position.needsUpdate=true
   }
-  return {root,mesh,bones,joints,face,update}
+  const species=companion({root,mesh},animal)
+  return {root,mesh,bones,joints,face,update,species,waistBand}
  })
 }
 function at(o,q,p,orig=V(),sx=1,sy=sx,sz=sx){
  o.quaternion.copy(q);o.scale.set(sx,sy,sz);o.position.copy(orig).multiply(o.scale).applyQuaternion(q).negate().add(p)
-}
-function sample(keys,u){
- let j=1;while(j<keys.length-1&&u>keys[j][0])j++
- let a=keys[j-1],b=keys[j],t=T.MathUtils.clamp((u-a[0])/(b[0]-a[0]),0,1)
- const d=b[0]-a[0],prev=keys[j-2],next=keys[j+1]
- return a.slice(1).map((v,i)=>{
-  const slope=(a,b,c)=>{const l=(b[i+1]-a[i+1])/(b[0]-a[0]),r=(c[i+1]-b[i+1])/(c[0]-b[0]);return l*r>0?2*l*r/(l+r):0}
-  return T.MathUtils.lerp(v,b[i+1],t*t*(3-2*t))+d*t*(1-t)*((1-t)*(prev?slope(prev,a,b):0)-t*(next?slope(a,b,next):0))
- })
 }
 export function equip(scene,gltf){
  let assets=gltf.scene.children[0].children.slice(),gear=new T.Group(),solo=new T.Group()
@@ -232,83 +255,109 @@ export function equip(scene,gltf){
     g.setAttribute('skinIndex',new T.BufferAttribute(ids,4));g.setAttribute('skinWeight',new T.BufferAttribute(w,4))
     let b=new T.SkinnedMesh(g,o.material);b.frustumCulled=false;b.bind(sk,new T.Matrix4());a.add(b)
    }
-   a.scale.setScalar(1)
+   linedBoot(a,sk);a.scale.setScalar(1)
   }
  }
- const slot={H1:'helm',H2:'chest',K1:'chest',K2:'belt',K3:'shoulder',K4:'collar',K5:'shoulder',K6:'skirt',M02:'chest',M03:'chest',M04:'belt',M05:'shoulder',M07:'skirt',A1:'arms',A2:'arms',L1:'boots',G1:'gloves',G2:'gloves','12':'cape'}
+ const shield=makeShield()
+ shield.name='D1_Siper';gear.add(shield);assets.push(shield)
+ const singleShield=shield.clone();solo.add(singleShield)
+ const slot={D1:'shield',H1:'helm',H2:'chest',K1:'chest',K2:'belt',K3:'shoulder',K4:'collar',K5:'shoulder',K6:'skirt',M02:'chest',M03:'chest',M04:'belt',M05:'shoulder',M07:'skirt',A1:'arms',A2:'arms',L1:'boots',G1:'gloves',G2:'gloves','12':'cape'}
  function select(st){
   for(let a of gear.children){
    if(a.isBone)continue
    let name=a.name,id=name.match(/^([A-Z]?\d+)/)?.[0],on=!!st[slot[id]]
    if(id[0]==='K'&&st.armor&&id!=='K4'||id[0]==='M'&&!st.armor)on=false
-   if(id==='G1'&&st.weapon===2||id==='G2'&&st.weapon!==0)on=false
+   if(id==='G1'&&st.weapon===2||id==='G2'&&!(st.weapon===0||st.weapon===1&&st.shield))on=false
+   if(id==='D1')on=st.weapon===1&&st.shield
    if(id==='W1'||id==='W2')on=st.weapon===(id==='W1'?1:0)
    a.visible=on
   }
   single.forEach((o,i)=>o.visible=i===st.weapon)
+  singleShield.visible=st.weapon===1&&st.shield
+  singleShield.position.set(.19,.36,0);singleShield.rotation.set(0,-.24,0)
+  single[1].position.x=singleShield.visible?-.276:0
  }
- return {select,gear,solo,find}
+ const kit={select,gear,solo,find,slot,single,singleShield,shield};kit.items=socketLibrary(scene,kit);return kit
 }
 // Each frame solves a wrist target in the shaft coordinate frame, then places the elbow on a two-bone arc.
 export function pose(actor,equipment,st,t,action,u){
  const {mesh,bones,face,joints}=actor,{find}=equipment
  const atBone=(key,origin,p,q)=>at(bones[key],q,p,origin)
  const j=(key,i=0)=>joints[key][i]
- const female=st.sex===1,sc=st.weapon===0,sw=st.weapon===1,F=female?.91:1
+ const female=st.sex===1,sc=st.weapon===0,sw=st.weapon===1,off=sw&&st.shield
+ const fit=profile(st.sex,st.race),{F,cat,width,depth}=fit
+ const anim=motion(st,action,u),feet=[],trail={}
+ const {pos:[coil,duck,lean,step,sway,tilt],level:actionLevel,pulse,wind,lag}=anim
  let breath=Math.sin(t*1.58),shift=Math.sin(.77*t),blink=Math.max(0,1-Math.abs((t+1.53)%4.77-2.3)/.114)
  for(let o of [mesh.skin,mesh.lash,mesh.brow])o.morphTargetInfluences[0]=blink*.91
- let cut=action===1,block=action===2,dodge=action===3
- const [coil,duck,lean,step]=sample(cut?[[0,0,0,0,0],[.29,sc?.6:-.59,.064,-.09,-.054],[.6,sc?-.55:.62,.104,.192,.088],[.74,sc?-.48:.51,.095,.16,.076],[1,0,0,0,0]]:block?[[0,0,0,0,0],[.25,-.28,.09,.07,-.025],[.69,-.27,.085,.066,-.025],[1,0,0,0,0]]:dodge?[[0,0,0,0,0],[.39,-.4,.18,-.16,-.143],[.6,-.35,.15,-.15,-.112],[1,0,0,0,0]]:[[0,0,0,0,0],[1,0,0,0,0]],u)
- const actionLevel=Math.sin(Math.PI*u),base=j('spine05'),hip=base.clone().add(V(.026+.008*shift+step*.34,-.016-duck*.76+.002*breath,-.019+step)),hq=rot(.018,-.165+coil*.37,.022+shift*.009)
+ let cut=action===1||action===4,block=action===2,dodge=action===3
+ const base=j('spine05')
+ const hip=base.clone().add(V(.021+.008*shift+sway*F,-.017-duck*.79+.002*breath-(cat?.049:0),-.019+step*F))
+ const hq=rot(.018+lean*.21,(cat?-.225:-.156)+coil*.486,.02+shift*.008+tilt*.37)
  const hipRest=p=>move(diff(p,base),hq,hip)
  const waist=V(0,base.y+.092,0),hingeP=hipRest(waist)
- const cq=rot(.025+.009*breath+lean,(sw?-.24:sc?-.13:-.12)+coil+.02*shift,-.052+.018*shift+(dodge?.11*actionLevel:0))
+ const cq=rot((cat?.138:.025)+.009*breath+lean*.78,(sw?-.24:sc?-.13:-.12)+coil+.02*shift,-.049+.018*shift+tilt)
  const torso=p=>move(diff(p,waist),cq,hingeP)
  atBone('hips',base,hip,hq);atBone('chest',waist,hingeP,cq)
- const neck=j('neck01'),nPos=torso(neck),nq=rot(.001+lean*.4,.04+coil*.34,-.024+.017*shift)
+ const neck=j('neck01'),nPos=torso(neck),nq=rot((cat?.245:.001)+lean*.4,.04+coil*.34,-.024+.017*shift)
  const head=j('head'),hPos=move(diff(head,neck),nq,nPos)
- let look=rot(.094+.015*Math.sin(t*.94)-.09*actionLevel,-.248+.077*Math.sin(t*.64)+coil*.16,.022+.016*shift)
+ let look=rot((cat?.047:.086)+.018*Math.sin(t*.94)+.019*actionLevel+.044*pulse,-.235+.065*Math.sin(t*.64)+coil*.31+.139*actionLevel,.023+.019*shift+tilt*.43)
  atBone('neck',neck,nPos,nq);atBone('head',head,hPos,look);at(face,look,hPos,head)
- let width=female?.86:.986,depth=female?.94:.995
+ if(female&&!cat&&!st.helm){
+  // Blend long hair from the head transform into the cloth frame down the back.
+  const hair=st.hair?mesh.alt:mesh.hair,pos=hair.geometry.attributes.position
+  const raw=hair.userData.rest??=pos.array.slice(),point=V(),world=V(),iq=look.clone().invert()
+  const back=st.cape?.154:st.chest?.109:.051
+  for(let i=0;i<pos.count;i++){
+   point.fromArray(raw,i*3)
+   const a=1-T.MathUtils.smoothstep(point.y,1.26,1.49)
+   if(!a||point.z>-.033)continue
+   world.copy(point);world.z-=a*(back+.024*wind)
+   world.x+=(.012*Math.sin(2.44*t+point.y*4.1)+.086*lag)*a
+   world.sub(waist).applyQuaternion(cq).add(hingeP).sub(hPos).applyQuaternion(iq).add(head)
+   point.lerp(world,a)
+   pos.setXYZ(i,point.x,point.y,point.z)
+  }
+  pos.needsUpdate=true
+ }
+ if(cat)actor.species.animate(st,t,hip,hq,hPos,look,actionLevel,blink,fit.headSize*.987)
  const ref=(y)=>V(0,base.y+(y-.998)*F,female?-.008:.008)
  const armor=(key,y,wide=width,deep=depth,turn=cq)=>at(find(key),turn,torso(ref(y)),V(0,y*4,0),wide*.25,F*.25,deep*.25)
  for(let k of ['K1','M02','M03'])armor(k,1.19)
  for(let k of ['H2','K4'])armor(k,1.54,width,depth)
  armor('K5',1.48,width,depth)
- armor('12',1.47,width,depth,cq.clone().multiply(rot(.02+.029*Math.sin(1.94*t)-lean*.5,.048*shift,.023*breath)))
+ armor('12',1.47,width,depth,cq.clone().multiply(rot(.07+.029*Math.sin(1.94*t)-lean*.25+wind*.175,.048*shift-lag*2,.023*breath+lag)))
  for(let k of ['K2','K6','M04','M07']){
   let skirt=k==='K6'||k==='M07'
   let q=hq.clone().slerp(cq,skirt?.21:.54)
-  if(skirt)q.multiply(rot(-.029-.05*actionLevel,0,.017*Math.sin(1.87*t)))
-  at(find(k),q,hipRest(ref(1)),V(0,4,0),.262*(female?.98:1),F*.25,.274)
+  if(skirt)q.multiply(rot(-.029-.241*wind,lag,.017*Math.sin(1.87*t)-lag*.7))
+  at(find(k),q,hipRest(ref(1)),V(0,4,0),.262*fit.pelvis,F*.25,.274*(cat?1.034:1))
  }
- at(find('H1'),look,hPos,V(0,6.778,.072),.244)
- let center,axis,toolQ,roll=0
- if(sc){
-  const home=[0,.011,1.168,.346,.815,.57,.195,.08]
-  const path=cut?[[.31,.074,1.365,.354,.423,.868,-.13,.43],[.477,0,1.286,.464,.49,.426,.88,-.22],[.665,-.09,1.045,.36,.76,-.45,.54,-.53],[.78,-.092,1.041,.355,.88,-.37,.37,-.415]]:block?[[.23,-.034,1.354,.388,.6,.75,.157,.26],[.72,-.029,1.336,.389,.58,.77,.16,.26]]:[]
-  const [x,y,z,dx,dy,dz,r]=sample([home,...path,[1,...home.slice(1)]],u)
-  center=V(x*F+.011*shift,base.y+(y-.998)*F-duck*.77+.007*breath,z*F+step*.7)
-  axis=V(dx,dy+.014*breath,dz).normalize();roll=r
-  toolQ=frame(axis,Z).multiply(rot(0,roll,0))
-
- }else if(sw){
-  const home=[0,-.314,.964,.203,-.406,-.742,.578,.07]
-  const path=cut?[[.29,-.393,1.469,.232,-.498,.794,-.16,.52],[.44,-.262,1.389,.436,-.31,.656,.88,.31],[.62,.077,1.121,.452,.786,-.289,.74,-.11],[.75,.094,1.05,.374,.843,-.447,.55,-.21]]:block?[[.25,-.243,1.11,.356,.59,.807,.13,.19],[.67,-.225,1.099,.352,.63,.786,.12,.17]]:[]
-  const [x,y,z,dx,dy,dz,r]=sample([home,...path,[1,...home.slice(1)]],u)
-  center=V(x*F,base.y+(y-.998)*F-duck*.59+.005*breath,z*F+step*.56)
-  axis=V(dx,dy,dz).normalize();roll=r
-  toolQ=frame(axis,Z).multiply(rot(0,roll,0))
+ at(find('H1'),look,hPos,V(0,6.778,.072),.25*fit.headSize,.25*fit.headSize,.25*fit.headSize*(cat?1.15:1))
+ let center,axis,toolQ
+ const aim=path=>{
+  const [x,y,z,yaw,elev,roll]=path
+  const pt=V(x*F+.009*shift,base.y+(y-.998)*F-duck*.69+.007*breath-(cat?.041:0),z*F+step*F*.8+(cat?.076:0))
+  return [pt,yaw,elev,roll]
+ }
+ const [defPos,syaw,spitch,sroll]=aim(anim.shield),defQ=rot(spitch,syaw,sroll)
+ const defAxis=Y.clone().applyQuaternion(defQ)
+ if(sw||sc){
+  const [p,yaw,angle,roll]=aim(anim.tool),elev=angle+.015*breath
+  center=p
+  axis=V(Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev))
+  // Smooth local basis through a thrust pointing straight into the camera.
+  toolQ=rot(Math.PI/2-elev,yaw,0).multiply(rot(0,roll,0))
  }
  function solveGrip(s,a,upper,lower){
-   let e,w,palmQ,handle=center.clone().addScaledVector(axis,sc?s*.225:0)
-   const up=axis
+   let e,w,palmQ,handle=off&&s>0?defPos.clone():center.clone().addScaledVector(axis,sc?s*.225:0)
+   const up=off&&s>0?defAxis:axis
    let pole=V(s*.548,-.63,-.84).applyQuaternion(cq)
    e=hinge(a,handle,upper,lower+.084,pole.clone())
    for(let i=0;i<4;i++){
     let forward=diff(handle,e).normalize()
     let projected=forward.clone().projectOnPlane(up).normalize()
-    if(sw&&axis.y<-.26)projected.addScaledVector(forward,.24)
+    if(off&&s>0)projected.lerp(Z.clone().applyQuaternion(defQ),.39)
     palmQ=frame(up,projected)
     w=move(V(s*.013,0,-.076*F),palmQ,handle)
     e=hinge(a,w,upper,lower,pole.clone())
@@ -318,31 +367,44 @@ export function pose(actor,equipment,st,t,action,u){
  // Project into the common reachable volume without changing grip spacing.
  if(center){
   for(let k=0;k<7;k++){
-   for(let sign of (sc?[-1,1]:[-1])){
+   for(let sign of (sc||off?[-1,1]:[-1])){
     const side=sign<0?'.R':'.L',sh=j('upperarm01'+side),lc=j('lowerarm01'+side),a=torso(sh)
     const upper=sh.distanceTo(lc),lower=lc.distanceTo(j('wrist'+side))
     const {w}=solveGrip(sign,a,upper,lower),reach=diff(w,a),over=reach.length()-(upper+lower)*.961
-    if(over>.00001)center.addScaledVector(reach.normalize(),-over)
+    if(over>.00001)(off&&sign===1?defPos:center).addScaledVector(reach.normalize(),-over)
    }
   }
   at(find(sc?'W2':'W1'),toolQ,center,V(),.25)
+  if(off)at(equipment.shield,defQ,defPos)
+  trail.tip=center.clone().addScaledVector(axis,sc?.878:.826)
+  trail.base=center.clone().addScaledVector(axis,sc?.408:.168)
  }
  const grips=[]
  for(let s of [-1,1]){
   const side=s<0?'.R':'.L',p=k=>j(k+side)
   const H=p('upperleg01'),K=p('lowerleg01'),A=p('foot'),hipJ=hipRest(H)
-  let ankle=V((s<0?-.165:.152)*F,A.y+(st.boots?.018:0),s*.089-.022)
-  const knee=hinge(hipJ,ankle,H.distanceTo(K),K.distanceTo(A),V(s*.19,0,1))
-  atBone('thigh'+side,H,hipJ,align(diff(K,H),diff(knee,hipJ)))
-  atBone('calf'+side,K,knee,align(diff(A,K),diff(ankle,knee)))
-  atBone('foot'+side,A,ankle,rot(0,s*.19))
+  const [stepZ,lift,sideShift]=anim.foot(s),angle=s*.208+coil*.135
+  const pad=V(((s<0?-.165:.152)*fit.stance+sideShift)*F,.001+lift*F,s*.09-.022+stepZ*F)
+  let ankle=pad.clone().add(V(0,cat?.198*F:A.y+(st.boots?.018:0),cat?-.078*F:0))
+  const thighLength=H.distanceTo(K),calfLength=K.distanceTo(A)*fit.lowerLeg
+  const len=hipJ.distanceTo(ankle)
+  if(len>thighLength+calfLength-.005){
+   const d=ankle.clone().sub(hipJ);ankle.y=hipJ.y-Math.sqrt(Math.max(.001,(thighLength+calfLength-.005)**2-d.x*d.x-d.z*d.z))
+  }
+  const knee=hinge(hipJ,ankle,thighLength,calfLength,V(s*(cat?.34:.205)+coil*.085,0,1))
+  const thighQ=align(diff(K,H),diff(knee,hipJ)),lowerQ=align(diff(A,K),diff(ankle,knee))
+  atBone('thigh'+side,H,hipJ,thighQ)
+  at(bones['calf'+side],lowerQ,knee,K,1,fit.lowerLeg,1)
+  atBone('foot'+side,A,ankle,rot(0,angle))
   const boot=find('L1_Greave_'+s)
-  at(boot.userData.base,rot(0,s*.21),V(ankle.x,.001,ankle.z),V(0,.0055,0),F)
-  at(boot.userData.cap,rot(.03,s*.2),knee,V(0,.5,.004),F)
+  at(boot.userData.base,rot(cat?.276:0,angle),pad.clone().add(V(0,cat?.052*F:0,cat?-.023:0)),V(0,.0055,0),F*fit.boot,F,F*fit.boot)
+  at(boot.userData.cap,rot(.032,angle),knee,V(0,.5,.004),F)
+  if(cat)actor.species.legs[s<0?0:1](pad,ankle,knee,angle,F,st.boots)
+  feet.push({pad,knee,ankle,angle})
   const sleeve=find('A1_Sleeve'+s)
   let shoulder=p('upperarm01'),el=p('lowerarm01'),wr=p('wrist')
   let upper=el.distanceTo(shoulder),lower=el.distanceTo(wr)
-  const armed=sc||sw&&s<0
+  const armed=sc||sw&&(s<0||off)
   let a=torso(shoulder),e,w,handQ,handle,palmQ
   if(armed){
    ;({handle,e,w,palmQ}=solveGrip(s,a,upper,lower))
@@ -353,10 +415,15 @@ export function pose(actor,equipment,st,t,action,u){
    handQ=palmQ.clone().multiply(from.invert())
   }else{
    let open=st.shoulder?.117:.082
-   const ready=action===1&&!sw?Math.sin(u*Math.PI)**2:action===2?actionLevel:0
+   const ready=block||!sw?wind:cut?.47*wind:dodge?.43*wind:0
    let free=V(s*(open+.011*shift)+.016,-(upper+lower-.048),.095+.016*breath)
-   free.lerp(V(s*.014,-.145,.372),ready)
-   if(cut&&st.weapon===2&&s<0)free.lerp(V(.087,-.038,upper+lower-.023),Math.sin(Math.PI*Math.min(1,Math.max(0,(u-.28)/.49)))**2)
+   free.lerp(V(s*.014,-.088,.382),ready)
+   if(cut&&st.weapon===2){
+    const sideTime=action===4?.34:.285
+    const punch=s<0?Math.max(Math.exp(-(((u-sideTime)/.052)**2)),Math.exp(-(((u-(action===4?.72:.807))/.065)**2))):Math.exp(-(((u-.585)/.06)**2))
+    free.lerp(V(-s*.146,.023,upper+lower-.013),punch)
+   }
+   if(sw&&s===1&&cut)free.x+=wind*.055
    if(free.length()>(upper+lower)*.978)free.setLength((upper+lower)*.978)
    w=move(free,cq,a)
    e=hinge(a,w,upper,lower,V(.29*s,-.23,-1).applyQuaternion(cq))
@@ -381,7 +448,7 @@ export function pose(actor,equipment,st,t,action,u){
      let target=V(...targets[k-1]);if(i>1)target.y=(3.48-i)*.020
      desired=move(target,palmQ,handle)
     }else{
-     const bend=(.32+.095*(i-2)+.05*Math.sin(t*1.36))+(block||cut&&!sw?.43*actionLevel:0)
+     const bend=(.32+.095*(i-2)+.05*Math.sin(t*1.36))+((block||cut)&&!sw?.63*wind:0)
      let d=i===1?V(-s*.51,.34,.61):V(-s*Math.sin(bend*(k-.43)),(3.45-i)*.065,Math.cos(bend*(k-.43)))
      desired=joint.clone().add(d.applyQuaternion(palmQ).setLength(bone.length()))
     }
@@ -403,5 +470,6 @@ export function pose(actor,equipment,st,t,action,u){
   const mantle=cq.clone().slerp(align(V(0,-1,0),diff(e,a)),.32)
   for(let id of ['K3_Mantle_','M05_Mantle_'])at(find(id+s),mantle,pivot,V(s*.904,5.892,0),.25*width,F*.25,depth*.25)
  }
- return {head:hPos,center,grips,hand:j('wrist.R').clone().applyQuaternion(bones['hand.R'].quaternion).add(bones['hand.R'].position)}
+ equipment.items.apply(st,fit,actor)
+ return {head:hPos,center,grips,feet,trail,sh:off?defPos:null,hand:j('wrist.R').clone().applyQuaternion(bones['hand.R'].quaternion).add(bones['hand.R'].position)}
 }
