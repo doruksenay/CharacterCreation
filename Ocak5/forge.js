@@ -37,7 +37,7 @@ export function tube(o,m,path,n=14,w=9,groove=0,flat=1){
 export function batch(o){
  const groups=new Map()
  for(const a of o.children.slice()){
-  if(!a.isMesh||a.geometry.attributes.color)continue
+  if(!a.isMesh||a.isSkinnedMesh||a.geometry.attributes.color||a.geometry.attributes.oc)continue
   a.updateMatrix();const g=a.geometry
   g.applyMatrix4(a.matrix);g.deleteAttribute('uv')
   if(!groups.has(a.material))groups.set(a.material,[])

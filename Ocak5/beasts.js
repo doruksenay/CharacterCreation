@@ -1,10 +1,11 @@
+import {tide} from './tide.js'
 import * as T from 'three'
 import {V,pi,sin,cos,material,group,mesh,orb,panel,tube,batch} from './forge.js'
 const gold=material(0x96603b,.74,.364),iron=material(0x48505a,.85,.44),fang=material(0xcab080,.1,.41)
 const black=material(0x120d0e),hide=material(0x41281f),hide2=material(0x68402e),ox=material(0x59201a)
-const coal=material(0x211820,.24,.429),horn=material(0x654c40,.38,.474),muzzle=material(0x571713,.08,.35)
-const pupil=material(0x160d0b,.16,.17),fire=material(0xff7119,.17,.2)
-fire.emissive.setRGB(2,.315,.007)
+const coal=material(0x0d1724,.24,.429),horn=material(0x374b56,.38,.474),muzzle=material(0x571713,.08,.35)
+const pupil=material(0x160d0b,.16,.17),fire=material(0xda812c,.17,.2)
+fire.emissive.setRGB(.231,.071,.004)
 function models(buf){
  let pos=0
  function read(C,n){const v=new C(buf,pos,n);pos=(pos+v.byteLength+3)&~3;return v}
@@ -37,7 +38,7 @@ function scaleMap(){
 }
 function tissue(type,grain,scales){
  const green=type===2||type===3,large=type===4
- const m=material(green?0x788146:0x514646,green?.035:.246,green?.616:.526)
+ const m=material(green?0x77714d:0x1a3556,green?.035:.246,green?.579:.434)
  m.side=T.FrontSide;m.customProgramCacheKey=()=>"tissue"+type
  m.onBeforeCompile=s=>{
   s.uniforms.grit={value:grain};s.uniforms.scales={value:scales}
@@ -52,15 +53,23 @@ function tissue(type,grain,scales){
    vec3 roughP=p+.041*foggy+.009*speck;
    vec3 tiles=texture2D(scales,roughP.zy).rgb*ax.x+texture2D(scales,roughP.xz).rgb*ax.y+texture2D(scales,roughP.xy).rgb*ax.z;
    ${green?`
-    float bump=(speck*.009+f1.x*.002+tiles.x*.012+foggy*.011);
+    float bump=(speck*.007+f1.x*.0017+tiles.x*.004+foggy*.019);
+    vec3 blotch=texture2D(grit,plane*.049).rgb;
+    diffuseColor.rgb*=mix(vec3(.66,.69,.618),vec3(1.4,1.18,1.037),blotch.g);
+    float stain=length(vp.xy-vec2(.054,.008));
+    float gash=abs(vp.x-.071+.423*vp.y+.0012*speck+.0043*foggy);
+    float mask=smoothstep(.068,.113,vp.z)*(1.-smoothstep(.034,.102,stain));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.267,.109,.066),mask*(1.-smoothstep(.001,.0034,gash)));
+    diffuseColor.rgb*=1.-.476*mask*(1.-smoothstep(.002,.006,abs(gash-.0055)));
+    
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.206,.062,.033),ao.g*.783);
     diffuseColor.rgb*=vec3(.98,1.01,.88)+foggy*.46+speck*.32+(f1.g-.5)*.21+tiles.g*.097;
     diffuseColor.rgb*=1.-.44*smoothstep(.78,.953,f1.x);`:`
     float bump=.161*tiles.x+.039*tiles.g+.021*f1.g+.03*speck;
-    vec3 maroon=vec3(.247,.038,.016), basalt=vec3(.053,.047,.052);
+    vec3 maroon=vec3(.023,.103,.193), basalt=vec3(.004,.013,.041);
     diffuseColor.rgb=mix(basalt,maroon,smoothstep(.091,.672,ao.g*.47+foggy*.84+tiles.g*.267));
     diffuseColor.rgb*=.157+tiles.x*.78+tiles.g*.326+speck*.268+(f1.r-.5)*.25;
-    diffuseColor.rgb+=vec3(.093,.082,.06)*smoothstep(.839,.994,tiles.x)*(.75+foggy);`}
+    diffuseColor.rgb+=vec3(.033,.081,.141)*smoothstep(.839,.994,tiles.x)*(.75+foggy);`}
    diffuseColor.rgb*=ao.r*ao.r;
   `).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
     vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
@@ -106,7 +115,7 @@ function wing(root,sign,leather){
     let a=(.19+.8*j/11),v=sail(i,a,k/8+.019*sin(j*1.83+i))
     return [v.x,v.y,v.z+.001,.012*(1.-.83*a)]
    })
-   draw(ox,path,20,5)
+   draw(coal,path,20,5)
   }
  }
  const elbow=new T.CatmullRomCurve3(knots.slice(2).reverse().map(a=>V(...a)))
@@ -114,143 +123,92 @@ function wing(root,sign,leather){
  batch(limb);limb.scale.x=sign
  return limb
 }
-function dragon(scene,put,grain){
- const root=group(scene),body=group(root),skull=group(body,0,3.58,3.454),jaw=group(skull),wings=[]
- const skin=put(body,4),head=put(skull,0)
- put(jaw,1)
- const web=material(0x72221b,.094,.765)
- web.emissive.set(0x130200)
- web.onBeforeCompile=s=>{
-  s.uniforms.grain={value:grain}
-  s.vertexShader="varying vec3 texP;\n"+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntexP=position;')
-  s.fragmentShader="varying vec3 texP; uniform sampler2D grain;\n"+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   vec2 uvw=texP.xy+texP.z*vec2(.32,.58);
-   float a=texture2D(grain,uvw*.018).g,b=texture2D(grain,uvw*.23).g;
-   float pleats=sin(67.*atan(texP.x-3.31,texP.y-3.45)+a*.85);
-   diffuseColor.rgb*=.32+.45*a+.13*b+.13*pleats;
-   totalEmissiveRadiance+=vec3(.148,.015,.003)*a*(.4+.56*pleats)*smoothstep(1.,5.,texP.x);
-  `)
- }
-
- // Inside of the mouth, separated at the jaw hinge
- orb(skull,black,0,-.319,.913,.409,.117,.797)
- orb(skull,muzzle,0,-.347,.377,.414,.201,.478)
- orb(jaw,muzzle,0,-.429,.914,.311,.123,.773).rotation.x=.117
- orb(jaw,ox,0,-.399,1.205,.219,.111,.375).rotation.x=.102
- const breath=glow(skull,0,-.484,1.3,1.3,0xff4209,.7)
- const throat=orb(skull,muzzle,0,-.468,.548,.248,.101,.307)
- for(const s of [-1,1]){
-  wings.push(wing(body,s,web))
-  const spike=(color,a,b,c,d)=>tube(skull,color,[a,b,c,d].map(([x,...rest])=>[s*x,...rest]),30,16,.199)
-  spike(horn,[.396,.404,-.193,.306],[.731,.741,-.768,.261],[1.06,.962,-1.393,.134],[1.257,1.361,-1.829,.004])
-  spike(coal,[.599,.154,-.399,.221],[.967,.257,-.855,.183],[1.29,.432,-1.171,.093],[1.455,.741,-1.542,.003])
-  for(let i=0;i<5;i++){
-   let y=-.346+i*.162,z=.143-.061*i,x=.644+.068*sin(i)
-   spike(i%2?horn:coal,[x,y,z,.161],[x+.231,y+.014,z-.209,.141],[x+.418,y-.025+.027*i,z-.496,.082],[x+.612,y+.091*i-.174,z-.878,.003])
-  }
-  spike(coal,[.172,.199,.742,.135],[.438,.305,.501,.16],[.706,.458,.174,.137],[.962,.585,-.183,.015])
-  spike(horn,[.203,.32,.671,.053],[.455,.448,.397,.067],[.683,.545,.13,.048],[.911,.611,-.155,.005])
-  spike(horn,[.101,.023,1.551,.068],[.105,.173,1.491,.049],[.106,.241,1.433,.036],[.099,.307,1.325,.001])
-  orb(skull,black,.341*s,.044,1.624,.064,.052,.079).rotation.y=.667*s
-  const eye=group(skull,s*.538,.09,.521);eye.rotation.y=s*.62;eye.rotation.z=.265*s
-  orb(eye,black,0,0,0,.155,.102,.127)
-  orb(eye,fire,0,.009,.026,.127,.068,.119)
-  orb(eye,pupil,0,.009,.144,.016,.064,.012)
-  glow(eye,0,0,.172,.475,0xff4a0a,.66)
-  for(let i=0;i<12;i++){
-   let t=i/11,z=.445+1.246*t,x=.439-.109*t-.174*t**11,y=-.269-.137*t
-   let r=i===9?.066:.027+.009*sin(i*3)+.014*t,h=r*3.4
-   if(i===9)h+=.054
-   tube(skull,fang,[[x*s,y+.047,z,r],[(x+.016)*s,y-h*.444,z+.028,r*.721],[x*s,y-h,z-.043,.003]],10)
-   tube(jaw,fang,[[x*s*.854,y-.127,z-.044,r*.867],[x*s*.91,y-.095+h*.384,z-.008,r*.47],[x*s*.957,y-.077+h*.537,z-.02,.003]],9)
-  }
-  for(let j=0;j<4;j++){
-   const x=.061+j*.085
-   tube(skull,fang,[[x*s,-.301,1.732-j*j*.012,.036],[x*s,-.437,1.76-j*j*.012,.026],[x*s,-.529,1.711-j*j*.012,.001]],9)
-   tube(jaw,horn,[[x*s,-.598,1.452-j*.092,.091],[(x+.034)*s,-.795,1.393-j*.093,.066],[(x+.109)*s,-.973,1.212-j*.127,.002]],11)
-  }
-  for(let rear=0;rear<=1;rear++)for(let j=0;j<4;j++){
-   const x=rear?1.627+j*.153:1.829+j*.185,z=rear?-2.217:2.252
-   tube(body,horn,[[x*s,.212,z,.108],[(x+(j-1.5)*.032)*s,.177,z+.201,.081],[(x+(j-1.5)*.084)*s,.041,z+.354,.003]],15,12,.115)
-  }
-  for(let j=0;j<10;j++){
-   let x=.542+sin(j*.349)*.832,y=4.177-.095*j+.281*sin(j*.41),z=1.923-j*.34
-   tube(body,coal,[[s*x,y-.415,z,.225],[s*(x+.271),y+.232,z-.22,.147],[s*(x+.589),y+.523,z-.526,.001]],12,12,.094)
-  }
-  for(let j=0;j<7;j++){
-   const k=j/6,x=1.275+.683*k,y=2.976-k*1.498,z=.846-k*.474
-   tube(body,horn,[[s*x,y,z,.172],[s*(x+.323),y+.195,z-.266,.151],[s*(x+.51),y+.338,z-.533,.004]],14,10,.182)
-  }
- }
- const tail=group(body,0,2.19,-3.08)
- tube(tail,coal,[[0,0,0,1.1],[-.29,-.719,-1.701,.879],[-1.794,-1.441,-3.704,.699],[-4.359,-1.76,-3.47,.532],[-6.01,-1.753,-1.081,.333],[-6.879,-1.793,1.032,.152],[-6.36,-1.11,2.951,.009]],101,25,.1)
- for(let i=0;i<17;i++){
-  const t=i/16,z=3.097-t*6.107,y=4.271-1.021*t+.409*sin(t*pi)+.214*cos(2*pi*t)
-  tube(body,horn,[[0,y-.416,z,.25],[0,y+.164,z-.119,.19],[0,y+.393+.24*sin(t*7),z-.344,.089],[0,y+.614+.303*sin(t*7),z-.729,.004]],18,14,.174)
- }
- for(let j=0;j<4;j++){
-  const z=.856-j*.334,y=.26+.129*j
-  tube(skull,horn,[[0,y-.08,z,.157],[0,y+.159,z-.118,.109],[0,y+.33,z-.321,.01]],12,11,.14)
- }
- batch(body);batch(skull);batch(jaw)
- shadow(root,0,-.282,11.42,10.79)
- for(let s of [-1,1]){shadow(root,s*2.08,1.915,2.47,2.149);shadow(root,s*1.88,-2.573,2.251,2.281)}
- function update(t,roar,hurt){
-  const wave=sin(t*1.327)
-  body.scale.y=1+.014*wave+.023*roar
-  skull.rotation.set(.248+.045*wave-.314*roar-.19*hurt,.115*sin(.63*t)-.12*roar+.251*hurt,.054*sin(.857*t)-hurt*.152,'YXZ')
-  skull.position.y=3.534+.386*roar+.092*wave+.2*hurt
-  skull.position.z=3.475+.078*cos(t*1.61)+.189*roar-.32*hurt
-  jaw.rotation.x=.102+.044*sin(2.61*t)+.429*roar+.114*hurt
-  jaw.position.z=-.151*jaw.rotation.x
-  breath.material.opacity=.158+.563*roar+.107*sin(t*17)
-  throat.material.emissive.setRGB(.54*roar,.035*roar,.006*roar)
-  wings.forEach((a,i)=>{a.rotation.z=(i?1:-1)*(-.035+.055*sin(t*1.09-.4)-.237*roar);a.rotation.x=.035*sin(t*.94)+.142*roar})
-  tail.rotation.y=.145*sin(t*.816)
- }
- return {root,skull,update}
-}
 function goblin(scene,put){
  const root=group(scene),torso=group(root),head=group(torso,0,1.269,.168),arm=group(torso,-.243,1.049,-.016)
  const skin=put(root,3),face=put(head,2)
- // Shoulder, spine, planted feet. Weights fade across the shoulder and pelvis.
+ head.scale.set(.919,.941,.94)
+ const lift=group(root),legs=group(root)
+ const idle=group(torso,.243,1.049,-.016)
+ function pivot(parent,side){
+  const elbow=group(parent,.127*side,-.253,.002)
+  return [elbow,group(elbow,-.37*side,-.796,.014),group(parent,-.243*side,-1.049,.016)]
+ }
+ const [elbow,blade,upper]=pivot(arm,-1),[freeElbow,palm,freeUpper]=pivot(idle,1)
+ // Forearms and carried items rotate around the same elbow pivots. Legs stay in world contact.
  const g=skin.geometry,p=g.attributes.position,ids=[],wt=[],sm=T.MathUtils.smoothstep
+ // Hands pass very close to the thighs in the rest mesh. Follow edges up to the
+ // elbow cut, instead of selecting by distance to a wrist (also picks up the knee).
+ const faces=g.index.array,parent=Int32Array.from({length:p.count},(_,i)=>i)
+ const find=i=>{while(i!==parent[i]){parent[i]=parent[parent[i]];i=parent[i]}return i}
+ for(let i=0;i<faces.length;i+=3){
+  let a=faces[i],b=faces[i+1],c=faces[i+2]
+  if(Math.max(p.getY(a),p.getY(b),p.getY(c))>=.84)continue
+  const r=find(a);parent[find(b)]=r;parent[find(c)]=r
+ }
+ const sideRoots=new Set()
+ for(let i=0;i<p.count;i++)if(p.getY(i)<.71&&Math.abs(p.getX(i))>.42)sideRoots.add(find(i))
  for(let i=0;i<p.count;i++){
-  const x=p.getX(i),y=p.getY(i),w=sm(y,.321,.722),r=sm(-x,.172,.295)
-  ids.push(0,1,2,0);wt.push(1-w,w*(1-r),r*w,0)
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),w=sm(y,.39,.67)
+  const region=sideRoots.has(find(i))?1:0
+  const shoulder=sm(y,.795,.85),raise=sm(y,.857,1.05)
+  const r=(1-shoulder)*region+shoulder*sm(Math.abs(x),.148+.012*raise,.277+.069*raise)
+  const weight=Math.max(w,region)
+  const f=1-sm(y-z*.16,.741,.879),j=x<0?2:4
+  ids.push(0,1,j,j+1);wt.push(1-weight,weight*(1-r),weight*r*(1-f),weight*r*f)
+ }
+ // Smooth the transition in mesh space. This keeps the inside of the bent elbow continuous.
+ const sums=new Float32Array(wt.length),valence=new Float32Array(p.count)
+ for(let i of faces)valence[i]++
+ for(let pass=0;pass<34;pass++){
+  sums.fill(0)
+  for(let f=0;f<faces.length;f+=3){
+   for(let k=0;k<3;k++){
+    const i=faces[f+k],j=faces[f+(k+1)%3],h=faces[f+(k+2)%3]
+    for(let b=0;b<4;b++)sums[4*i+b]+=(wt[4*j+b]+wt[4*h+b])*.5
+   }
+  }
+  for(let i=0;i<p.count;i++){
+   const y=p.getY(i)
+   if(y<.704||!valence[i])continue
+   for(let b=0;b<4;b++)wt[4*i+b]=.35*wt[4*i+b]+.65*sums[4*i+b]/valence[i]
+  }
  }
  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(ids,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(wt,4))
- const b1=new T.Bone(),b2=new T.Bone(),b3=new T.Bone()
- root.add(b1);torso.add(b2);arm.add(b3);b3.position.copy(arm.position).multiplyScalar(-1)
+ const bones=[legs,torso,upper,blade,freeUpper,palm].map(parent=>{const b=new T.Bone();parent.add(b);return b})
  root.remove(skin)
  const warrior=new T.SkinnedMesh(g,skin.material);root.add(warrior)
- warrior.bind(new T.Skeleton([b1,b2,b3],[1,2,3].map(()=>new T.Matrix4())),new T.Matrix4())
+ warrior.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4())
  warrior.castShadow=warrior.receiveShadow=true;warrior.frustumCulled=false
- const blade=group(arm,.243,-1.049,.016),eyes=[]
+ const eyes=[]
  function ring(o,m,x,y,z,r,d){return mesh(o,new T.TorusGeometry(r,d,9,27),m,x,y,z)}
  function belt(o,m,x,y,z,w,h,d){
   const a=mesh(o,new T.CylinderGeometry(1,1,h,36),m,x,y,z);a.scale.set(w,1,d);return a
  }
  for(let side of [-1,1]){
   const s=side
-  orb(head,black,s*.057,.013,.103,.036,.022,.025).rotation.z=s*.26
-  const eye=orb(head,fire,s*.055,.012,.109,.029,.015,.024)
-  eye.rotation.z=s*.317;eyes.push(eye)
-  orb(head,pupil,s*.053,.013,.132,.0068,.0099,.004)
+  const eye=group(head,s*.055,.012,.107)
+  eye.rotation.z=s*.255;eyes.push(eye)
+  orb(eye,black,0,0,0,.028,.017,.021)
+  orb(eye,fire,-s*.003,0,.018,.0125,.0111,.0056)
+  orb(eye,pupil,-s*.003,0,.022,.0058,.008,.003)
+  const glint=orb(eye,fang,-.005,.0049,.025,.0024)
   orb(head,black,s*.028,-.039,.166,.009,.0058,.007)
-  tube(head,black,[[s*.026,.015,.129,.004],[s*.049,.028,.132,.005],[s*.082,.034,.109,.001]],9)
+  for(let k of [-1,1]){
+   tube(eye,k===1?hide:hide2,[[s*-.03,-.002,.012,.004],[s*-.014,k*.01,.022,.0035],[s*.005,k*.012,.021,.004],[s*.024,k*.007,.009,.004],[s*.031,0,-.004,.0017]],19)
+  }
+  tube(head,black,[[s*.024,.015,.126,.002],[s*.049,.028,.129,.0041],[s*.082,.034,.109,.001]],9)
   tube(head,fang,[[s*.055,-.122,.144,.013],[s*.058,-.091,.166,.009],[s*.062,-.06,.154,.0006]],12,12)
   for(let j=0;j<3;j++)tube(head,fang,[[s*(.009+j*.014),-.112,.157-j*.003,.005],[s*(.012+j*.014),-.101,.158-j*.003,.001]],5)
   for(let j=0;j<2;j++)ring(head,gold,s*(.189+.034*j),.004+.033*j,-.063-.018*j,.024,.0044).rotation.y=s*.443
   for(let i=0;i<4;i++){
    let x=s*(.268+.033*i)
-   tube(torso,horn,[[x,.044,.201-.01*i,.015],[x,.021,.251-.01*i,.001]],7)
+   tube(legs,horn,[[x,.044,.201-.01*i,.015],[x,.021,.251-.01*i,.001]],7)
   }
   for(let i=0;i<4;i++){
-   const hand=s<0?blade:torso
+   const hand=s<0?blade:palm
    belt(hand,i%2?hide2:hide,.396*s,.611+.042*i,.165-.043*i,.082,.045,.087).rotation.x=-.704
   }
-  for(let j=0;j<3;j++)belt(torso,j===1?hide2:hide,s*(.301-.009*j),.121+.038*j,.019,.071,.034,.076)
+  for(let j=0;j<3;j++)belt(legs,j===1?hide2:hide,s*(.301-.009*j),.121+.038*j,.019,.071,.034,.076)
   if(s===1){
    tube(torso,hide,[[s*.021,.673,.126,.012],[s*.172,.736,.115,.019],[s*.281,.901,.063,.025]],9)
   }
@@ -266,22 +224,63 @@ function goblin(scene,put){
   tube(hair,j%4?black:ox,[[.06*q*cos(a),.174,-.087+.044*q*sin(a),.013],[.034*q*cos(a),.247,-.141+.032*q*sin(a),.009],[.046*q*cos(a),.267,-.249+.038*q*sin(a),.007],[.067*q*cos(a),.164+.087*cos(a),-.338+.059*q*sin(a),.0008]],12,6)
  }
  belt(hair,gold,0,.226,-.121,.046,.024,.049).rotation.x=-.581
- // Weathered salvaged half-pauldron, overlapping leather skirt and brass harness.
+ // Hammered asymmetric lames, bound to the leading shoulder rather than the ribs.
  for(let i=0;i<3;i++){
-  orb(torso,i===2?hide:iron,.253+i*.019,1.082-.055*i,-.017,.159,.098,.158)
-  let lip=ring(torso,gold,.253+i*.019,1.067-.054*i,-.017,.159,.006);lip.rotation.x=pi/2
+  const f=(u,v)=>{
+   const a=u*pi*2,r=.082+.084*sin((v+.089)*1.33)-i*.007+.003*sin(12*a+v)
+   return V(.244+.039*i+r*cos(a),1.174-i*.078-.054*v-.084*v*v-.051*cos(a)-.013*sin(a*3+.021),-.022+r*1.112*sin(a))
+  }
+  panel(freeUpper,i===2?hide2:iron,58,11,f)
+  for(let v of [.918,1]){
+   tube(freeUpper,v===1?gold:coal,Array.from({length:49},(_,k)=>[...f(k/48,v).toArray(),v===1?.0052:.0027]),72,7)
+  }
+  for(let j=0;j<11;j++)orb(freeUpper,gold,...f(j/11,.821).toArray(),.008)
  }
  for(let j=0;j<4;j++){
-  let x=.231+.045*j
-  tube(torso,horn,[[x,1.128,.031,.031],[x+.015*j,1.211-.008*j,.051,.023],[x+.035*j,1.285-.017*j,.071,.002]],10,9,.15)
+  let x=.236+.038*j
+  tube(freeUpper,horn,[[x,1.113,.066,.023],[x+.016*j,1.199-.023*j,.048,.024],[x+.047*j,1.303-.035*j,-.042,.001]],14,12,.113)
  }
+ // Rough pelt, directional locks swept off the back of the neck.
+ let salt=15169
+ const rng=()=>((salt=Math.imul(1664525,salt)+1013904223|0)>>>0)/4294967296
+ function locks(o,n,beard){
+  const geo=new T.BufferGeometry(),verts=[],norms=[],col=[],index=[]
+  for(let i=0;i<n;i++){
+   const a=pi*(2*rng()-1),f=cos(a),u=rng(),v=rng()
+   const len=beard?.015+.049*v*v:.037+.162*v*v
+   let point=beard?V(.067*sin(a),-.14-.026*u,.132+.019*f):V(.226*sin(a),1.127+.061*u,-.029+.169*f)
+   let d=V((.642+.25*v)*sin(a+.26*sin(a*17)),-.733+.247*rng(),(.79+.25*u)*f).normalize(),side=V(cos(a),.24*rng(),-sin(a))
+   let color=new T.Color(beard?0x35211a:0x412d1e).multiplyScalar(.19+1.48*rng()**3)
+   let w=beard?.00047+rng()*.00093:.0016+.005*rng()**3
+   for(let j=0;j<=5;j++){
+    let t=j*.2,at=point.clone().addScaledVector(d,t*len).addScaledVector(side,len*.064*sin(6*t+a*3))
+    at.y+=len*(t*.53-.761*t*t)
+    let k=verts.length/3
+    for(let s of [-1,1]){
+     verts.push(...at.clone().addScaledVector(side,s*w*(1-t*t)).toArray())
+     norms.push(...V(sin(a),1.-t,f).addScaledVector(side,s*.6).normalize().toArray())
+     col.push(...color.clone().multiplyScalar(.4+t).toArray())
+    }
+    if(j)index.push(k-2,k-1,k,k-1,k+1,k)
+   }
+  }
+  geo.setIndex(index)
+  for(let [k,x] of [['position',verts],['normal',norms],['color',col]])geo.setAttribute(k,new T.Float32BufferAttribute(x,3))
+  mesh(o,geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.925,metalness:0,side:T.DoubleSide}))
+ }
+ locks(torso,4220,false);locks(head,811,true)
  for(let i=0;i<14;i++){
   const fn=(t,u)=>{
-   const a=(i-.588+t*1.145)*2*pi/14,r=.217+.122*u
+   const a=(i-.588+t*1.145)*2*pi/14,r=.217+.122*u+.011*sin(t*9+i+u*1.71)-.008*cos(t*17+i-u*1.44)
    return V(r*sin(a),.695-(.199+.072*sin(i*13)+.048*sin(t*pi)+.148*(i===0))*u,(-.008+.043*u)+cos(a)*r*.793)
   }
-  panel(torso,i%3?hide:ox,6,6,fn)
-  tube(torso,hide2,[0,.5,1].map(k=>[...fn(.04,k).toArray(),.005]),6)
+  panel(lift,i%3?hide:ox,21,13,fn)
+  tube(lift,i%3?hide2:hide,Array.from({length:18},(_,k)=>[...fn(k/17,.955).toArray(),.003]),24,5)
+  for(let k=0;k<7;k++){
+   const p=fn(.077,.155+k*.107),q=fn(.167,.17+k*.107)
+   tube(lift,fang,[[...p.toArray(),.0013],[...q.toArray(),.0012]],2,4)
+  }
+  tube(lift,hide2,[0,.5,1].map(k=>[...fn(.04,k).toArray(),.005]),6)
  }
  belt(torso,hide,0,.662,-.014,.222,.188,.178)
  for(let j=0;j<4;j++){
@@ -312,21 +311,29 @@ function goblin(scene,put){
   }
  }
  for(let j=0;j<2;j++){
-  orb(blade,hide,-.295,.983-.056*j,.009,.128,.141-j*.02,.142)
-  belt(blade,gold,-.296,.967-j*.055,.008,.131,.011,.144).rotation.z=-.394
+  orb(upper,hide,-.295,.983-.056*j,.009,.128,.141-j*.02,.142)
+  belt(upper,gold,-.296,.967-j*.055,.008,.131,.011,.144).rotation.z=-.394
  }
- for(let j=0;j<4;j++)orb(blade,gold,-.295+.115*sin(j),.981-.053*sin(j),.009+.139*cos(j),.009)
- batch(torso);batch(blade);batch(hair)
+ for(let j=0;j<4;j++)orb(upper,gold,-.295+.115*sin(j),.981-.053*sin(j),.009+.139*cos(j),.009)
+ tube(blade,horn,[[-.353,.491,.358,.004],[-.355,.481,.684,.008],[-.355,.404,.697,.003],[-.355,.511,.775,.007],[-.355,.728,.809,.002]],48,9)
+ for(let i=0;i<9;i++)ring(blade,i%3?hide:gold,-.392+.00276*i,.483,.043+.012*i,.023,.0045)
+ batch(torso);batch(blade);batch(upper);batch(freeUpper);batch(palm);batch(legs);batch(lift);batch(hair)
+ for(let e of eyes)batch(e)
  shadow(root,0,0,2.494,1.88)
  for(let s of [-1,1])shadow(root,s*.311,.082,.524,.752)
- function update(t,slash,hurt){
-  const base=sin(2.269*t)
-  torso.rotation.set(.084+.029*base+.29*slash-.268*hurt,.122*cos(1.571*t)+.681*slash-.38*hurt,-.037-.17*slash)
-  torso.position.set(0,.649,0).sub(V(0,.649,0).applyQuaternion(torso.quaternion))
-  head.rotation.set(-.084+.048*sin(t*1.84)-.234*hurt,-.159*sin(t*1.373)-.323*slash,.071*cos(t*.91))
-  hair.rotation.x=.088*sin(3*t)-.33*hurt
-  for(let eye of eyes)eye.scale.y=1-.87*Math.max(0,1-Math.abs((t+1)%3.79-1.79)/.099)
-  arm.rotation.set(-.314+.074*sin(t*1.95)-1.48*slash,.051+.637*slash,-.174-.086*sin(t)-.473*slash)
+ function update(t,slash,hurt,wind=0,follow=0,duck=0){
+  const base=sin(2.269*t),step=slash*.13+follow*.055-hurt*.082-wind*.067
+  torso.rotation.set(.092+.022*base+.209*slash-.232*hurt-.114*wind+.197*duck,.102*cos(1.571*t)+.671*slash+.86*follow-.597*wind-.527*hurt,-.054-.14*slash-.122*follow+.139*wind+.097*hurt)
+  torso.position.set(-.046*wind+.051*follow+.027*base,.649-.043*wind-.052*slash-.093*duck,step).sub(V(0,.649,0).applyQuaternion(torso.quaternion))
+  lift.position.set(0,-.012*wind-.018*slash-.053*duck,.28*step)
+  lift.rotation.y=.32*torso.rotation.y-.19*follow
+  head.rotation.set(-.114+.032*sin(t*1.84)-.267*hurt+.167*wind+.048*slash,-.146*sin(t*1.373)-.483*slash-.62*follow+.45*wind,.057*cos(t*.91)+.247*hurt)
+  hair.rotation.x=.088*sin(3*t)-.31*hurt+.45*wind-.273*follow
+  for(let eye of eyes)eye.scale.y=1-.878*Math.max(0,1-Math.abs((t+1)%3.79-1.79)/.099)-.07*hurt
+  arm.rotation.set(-.164+.068*sin(t*1.95)-1.075*slash-1.738*wind+.035*follow+.38*hurt,.181+.411*slash-.58*wind+.421*follow,-.423-.067*sin(t)+.486*slash-.623*wind+.796*follow)
+  elbow.rotation.set(-.236-.102*sin(2.03*t)-.739*wind+.602*slash+.42*follow,.127+.373*follow,-.089-.143*wind-.185*slash)
+  idle.rotation.set(-.147+.09*base+.577*slash-.494*wind-.638*hurt,-.127+.34*wind,.253+.37*slash+.141*hurt)
+  freeElbow.rotation.set(-.327-.73*wind-.37*hurt+.043*base,-.195-.48*wind,.064+.311*follow)
  }
  return {root,head,update}
 }
@@ -344,5 +351,5 @@ export function creatures(scene,data,grain,map){
   }
  }
  const all=models(data),scales=scaleMap(),put=(parent,i)=>mesh(parent,all[i],tissue(i,grain,scales))
- return {dragon:dragon(scene,put,grain),goblin:goblin(scene,put)}
+ return {dragon:tide(scene,put,grain,wing,shadow,glow),goblin:goblin(scene,put)}
 }

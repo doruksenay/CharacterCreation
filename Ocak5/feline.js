@@ -33,6 +33,28 @@ export function felineHead(data){
   m.side=i?T.DoubleSide:T.FrontSide;m.shadowSide=T.FrontSide
   const o=part(head,g[i],m);o.castShadow=!i
  }
+ // Bind the lower mantle of the continuous head to the thoracic transform.
+ const toChest=new T.Matrix4(),modelM=new T.Matrix4(),q2=new T.Quaternion()
+ const neckShader=shader=>{
+  shader.uniforms.lowerFrame={value:toChest}
+  shader.vertexShader='uniform mat4 lowerFrame;\n'+shader.vertexShader.replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+  float maneFactor=1.-smoothstep(-.194,-.041,position.y+.287*position.z);
+  objectNormal=normalize(mix(normal,mat3(lowerFrame)*normal,maneFactor));`).replace('#include <begin_vertex>',`#include <begin_vertex>
+  transformed=mix(position,(lowerFrame*vec4(position,1.)).xyz,maneFactor);`)
+ }
+ for(const o of head.children){
+  o.material.onBeforeCompile=neckShader;o.material.side=T.DoubleSide
+  o.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
+  o.customDepthMaterial.onBeforeCompile=s=>{
+   s.uniforms.lowerFrame={value:toChest}
+   s.vertexShader='uniform mat4 lowerFrame;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    transformed=mix(position,(lowerFrame*vec4(position,1.)).xyz,1.-smoothstep(-.194,-.041,position.y+.287*position.z));`)
+  }
+ }
+ function bind(position,q,scale){
+  head.updateMatrix()
+  toChest.copy(head.matrix).invert().multiply(modelM.compose(position,q,v(scale,scale,.77*scale)))
+ }
  const details=new T.Group();head.add(details);details.scale.setScalar(.001)
  let iris=new T.MeshStandardMaterial({color:0xb47f2f,roughness:.24,metalness:.08})
  iris.onBeforeCompile=s=>{
@@ -51,7 +73,7 @@ export function felineHead(data){
   let p=layer.geometry.attributes.position;p.setX(i,p.getX(i)*(.86+p.getY(i)*.62))
  }
  for(let s of [-1,1]){
-  let eye=oval(details,iris,s*46,43.5,105,21.2,18.3,19.5);eyes.push(eye)
+  let eye=oval(details,iris,s*46,43.5,105,20.4,15.1,19.5);eyes.push(eye)
   eye.rotation.z=s*.232
   const rim=oval(details,ink,s*46,43,103.5,22,15.5,18.8);rim.rotation.z=s*.233
   line(details,ink,[[s*22,37,121],[s*35,51,122],[s*52,55,120],[s*70,51,108]],1.96)
@@ -67,7 +89,7 @@ export function felineHead(data){
  }
  const ring=part(details,new T.TorusGeometry(12,2.08,9,32),steel,119,114,18);ring.rotation.y=-.86
  part(details,new T.TorusGeometry(9,1.58,8,32),steel,122,126,13).rotation.y=-.9
- return {head,coat,eyes}
+ return {head,coat,eyes,bind}
 }
 function strip(root,n,m){
  const g=new T.BufferGeometry(),idx=[],color=[],uv=[]
@@ -123,10 +145,10 @@ function hock(root,skin){
 }
 export function companion(actor,data){
  const {root,mesh}=actor,creature=new T.Group();root.add(creature)
- const {head,coat,eyes}=felineHead(data);creature.add(head)
+ const {head,coat,eyes,bind}=felineHead(data);creature.add(head)
  const tail=strip(creature,60,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.9}))
- const fur=mat(0x99623c),sock=mat(0x4e3526),toe=mat(0xb18153),claw=mat(0x272321,.38)
- const throat=oval(creature,fur,0,0,0,.071,.115,.076)
+ const fur=mat(0x704528),sock=mat(0x4e3526),toe=mat(0x976239),claw=mat(0x272321,.38)
+ 
  const pelt=mat(0xbf8b52);pelt.side=T.DoubleSide
  pelt.onBeforeCompile=sh=>{
   sh.vertexShader='varying vec2 furV;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfurV=uv;')
@@ -173,13 +195,13 @@ export function companion(actor,data){
    coat.color.set(st.hair?0xd0ddff:0xfff4e1)
    if(st.hair){coat.color.setRGB(.69,.88,1.38)}
    head.children[1].material.color.copy(coat.color)
-  },animate(st,t,hip,hq,hPos,look,level,blink,scale){
+  },animate(st,t,hip,hq,hPos,look,level,blink,scale,attach,cq){
    head.visible=!st.helm
-   throat.position.copy(hPos).add(v(0,-.068*scale,-.022));throat.rotation.x=.39
-   throat.scale.set(.074*scale,.108*scale,.073*scale)
+   scale*=.913
    head.scale.setScalar(scale);head.quaternion.copy(look)
    head.position.copy(hPos).add(v(0,.002,.013).applyQuaternion(look))
-   eyes.forEach(o=>o.scale.y=18.3*(1-blink*.885))
+   bind(attach,cq,scale)
+   eyes.forEach(o=>o.scale.y=15.1*(1-blink*.885))
    const base=hip.clone().add(v(0,-.027,-.104).applyQuaternion(hq))
    const arc=(x,y,z,i)=>v(x+(.064+.145*i)*Math.sin(t*1.62-i*2.6)+level*i*.23,y+.045*i*Math.cos(t*1.7-i),z).multiplyScalar(scale).applyQuaternion(hq).add(base)
    tail([base,arc(-.08,-.04,-.17,.06),arc(-.24,-.19,-.37,.23),arc(-.39,-.42,-.433,.43),arc(-.56,-.49,-.385,.63),arc(-.676,-.398,-.25,.81),arc(-.685,-.237,-.21,1)])

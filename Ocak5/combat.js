@@ -123,7 +123,7 @@ function sample(st,action,u){
 }
 
 // Time-symmetric low-pass interpolation across adjacent keys. Reaches exact idle at both ends.
-export function motion(st,action,u){
+function clipMotion(st,action,u){
  if(st.weapon===3&&action!==3){
   const a=archPhase(action,u),r=a.raise,k=a.recoil,x=wave(u,.026,.267,.847,1)
   return {pos:[-.216-.649*r-.094*k,.056*x+.013*r,.057-.102*r-.058*k,.054*r,-.029*r,.038*r],
@@ -156,4 +156,72 @@ export function wristAngle(sc,action,u){
  const start=sc?-58:84,end=!sc&&action===1?444:start
  if(!action)return start*Math.PI/180
  return spline([[0,start],...(sc?twists:cuts)[action-1],[1,end]],u)[0]*Math.PI/180
+}
+
+// Blend the authored weapon, shield and balance targets *before* the arm/leg solves.
+// This preserves both grip constraints even during a transition between different clips.
+export function motion(st,action,u){
+ const chain=st.chain
+ if(st.weapon===3)return clipMotion(st,action,u)
+ function sampleClip(a,k){
+  const m=clipMotion(st,a,k)
+  m.roll=wristAngle(st.weapon===0,a,k)
+  const bodyAhead=sample(st,a,Math.min(1,k+.032)),follow=sample(st,a,Math.max(0,k-.043))
+  m.hipLead=(bodyAhead.pos[0]-m.pos[0])*.39
+  m.chase=(m.pos[0]-follow.pos[0])*.38
+  m.lag+=.37*(follow.pos[0]-m.pos[0])
+  m.guard=a===2?m.wind:0
+  m.punch=[.285,.585,.806].map((h,i)=>a===1||a===4&&i!==1?Math.exp(-(((k-(a===4?(i?.72:.34):h))/(i?.061:.052))**2)):0)
+  return m
+ }
+ let m=chain?sampleClip(chain.a.action,chain.a.u):sampleClip(action,u)
+ if(chain?.b){
+  const n=sampleClip(chain.b.action,chain.b.u),v=chain.blend
+  const mix=(a,b)=>a+(b-a)*v
+  for(const k of ['pos','shield','tool','punch'])m[k]=m[k].map((a,i)=>mix(a,n[k][i]))
+  for(const k of ['lag','level','pulse','wind','hipLead','chase','guard','roll'])m[k]=mix(m[k],n[k])
+  const l=m.foot
+  m.foot=s=>l(s).map((a,i)=>mix(a,n.foot(s)[i]))
+ }
+ // Inertia after changing direction, the hips lead, cape and sword hand lag.
+ const [yaw,drop,pitch,step,lateral,bank]=m.pos
+ m.pos[1]+=.028*m.level+.011*m.pulse
+ m.pos[2]+=m.pulse*(action===2?-.026:.047)
+ m.pos[4]+=.028*yaw-.012*m.chase
+ m.pos[5]-=.145*m.chase
+ const evade=action===3?wave(u,.132,.489,.581,.924):0
+ if(!chain){
+  m.pos[4]-=.112*evade;m.pos[5]+=.121*evade
+  const foot=m.foot
+  m.foot=s=>{const p=foot(s);p[2]-=action===3?.154*(s<0?wave(u,.112,.337,.656,.952):wave(u,.288,.497,.561,.811)):0;return p}
+ } else {
+  const {x,contact,evade,sidestep,pivot,finisher}=chain
+  m.pos[1]+=.037*contact+.057*evade-.049*pivot+.026*finisher
+  m.pos[2]+=.082*evade-.134*pivot+.082*finisher
+  m.pos[3]+=.062*contact-.063*evade+.062*finisher
+  m.pos[4]-=.269*sidestep
+  m.pos[5]+=.154*evade-.089*pivot
+  m.pos[0]+=.316*pivot
+  m.tool[0]-=.268*sidestep;m.shield[0]-=.268*sidestep
+  m.tool[1]+=.087*contact-.082*finisher
+  m.tool[3]-=.221*pivot;m.tool[4]+=.153*pivot
+  m.wind=Math.max(m.wind,.82*contact)
+  // Absolute foot trajectories. Hold the support foot while loading its opposite.
+  m.foot=s=>{
+   const left=s>0
+   const steps=left?[[.079,.44,.138,.021],[1.752,2.061,-.272,-.231],[2.29,2.85,.36,.209],[3.34,3.848,-.19,-.058],[4.17,4.561,.197,.043],[5.64,5.97,.12,.028],[6.088,6.522,-.353,-.012]]:
+   [[.429,.673,-.063,-.045],[1.421,1.84,-.202,-.29],[2.66,3.094,.384,.32],[3.734,4.188,-.134,-.001],[4.724,5.129,.174,.031],[6.001,6.422,-.159,-.015]]
+   let dz=0,h=0,dx=0
+   for(let [a,b,z,l] of steps){
+    let k=smoothFoot((x-a)/(b-a));dz+=k*z;dx+=k*l
+    h+=k*(1-k)*(.149+.52*Math.hypot(z,l))
+   }
+   return [dz,h,dx]
+  }
+ }
+ return m
+}
+function smoothFoot(x){
+ x=Math.max(0,Math.min(1,x))
+ return x*x*x*(10-15*x+6*x*x)
 }

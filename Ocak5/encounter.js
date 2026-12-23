@@ -1,10 +1,11 @@
+import {attackPose} from './score.js'
 import * as T from 'three'
 import {V,pi,sin,cos,group} from './forge.js'
 import {archPhase} from './archery.js'
 const smooth=(x,a,b)=>T.MathUtils.smoothstep(x,a,b)
 const bump=(x,c,w)=>Math.exp(-(((x-c)/w)**2))
 export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
- const fireLight=new T.PointLight(0xff480b,0,4.7,1.56)
+ const fireLight=new T.PointLight(0x0e7cff,0,4.7,1.56)
  scene.add(fireLight)
  const ash=new T.BufferGeometry(),xyz=new T.Float32BufferAttribute(new Float32Array(108*3),3)
  ash.setAttribute('position',xyz)
@@ -14,6 +15,7 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
  let sceneId=-1
  function place(idx,st,t,act,u){
   const field=idx===5,beast=idx>5,d=idx===6||idx===8,g=idx===7
+  const duo=st.chain,melee=!!duo&&st.weapon!==3
   const dx=st.enemy&&st.weapon===3,b=st.weapon===3
   hero.visible=!beast
   dragon.root.visible=field||d;goblin.root.visible=field||g
@@ -29,10 +31,12 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
   hero.position.set(field?-.697:0,0,field?.385:0)
   hero.rotation.y=field?(b?(dx?1.086:1.419):.846)+(turn-(b?(dx?1.086:1.419):.846))*ready:0
   st.aimPitch=field?(dx?.417:st.sex?-.138:-.204):.067
-  if(field)hero.position.x+=b?0:.19*fight
+  if(field&&!b){
+   hero.position.set(-.647,0,.227);hero.rotation.y=1.727
+  }
   if(sceneId!==idx){
    sceneId=idx
-   scene.fog.density=idx===8?.014:d?.021:field?.031:.058
+   scene.fog.density=idx===8?.009:d?.016:field?.028:.055
    const edge=idx===8?10:idx===6?6:field?3.05:1.53
    Object.assign(shadow.camera,{left:-edge,right:edge,top:edge,bottom:-edge,far:idx===8?36:21})
    shadow.camera.updateProjectionMatrix()
@@ -40,21 +44,26 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
    light.target.position.set(0,d?2.63:1,0)
   }
   if(dragon.root.visible){
-   dragon.root.position.set(field?2.273:0,0,field?-8.26:0)
+   dragon.root.position.set(field?2.273:0,0,field?-8.88:0)
    dragon.root.rotation.y=field?-.413:0
    let roar=field?.51*bump((t+1.31)%7.16,3.17,.694):.29*bump((t+1.31)%7.16,3.17,.694)
    if(d&&act)roar=act===1?smooth(u,.11,.34)*(1-smooth(u,.673,.98)):act===4?bump(u,.465,.167):0
-   dragon.update(t,roar,hitDrake+(d&&act===2?bump(u,.4,.133):0))
+   dragon.update(t,roar,hitDrake+(d&&act===2?bump(u,.4,.133):0),idx===6,d&&act===4?bump(u,.511,.091)-.31*bump(u,.308,.113):0)
    if(d&&act===3)dragon.root.position.z=-.694*ready
-   if(d&&act===4)dragon.root.position.z=.871*bump(u,.463,.147)
+
    fireLight.position.copy(dragon.root.position).add(V(0,3.42,5.27).applyQuaternion(dragon.root.quaternion))
    fireLight.intensity=.617+roar*6.47
   }else fireLight.intensity=0
   if(goblin.root.visible){
-   const swing=field&&act===2&&!b?bump(u,.28,.071)+bump(u,.537,.068):g&&act===1?bump(u,.231,.119)+bump(u,.631,.116):g&&act===4?bump(u,.342,.176):0
-   goblin.root.position.set(field?1.156-(b?-.126:.484*fight)+hitGob*.066:0,0,field?.041:g&&act===3?-.5*ready:0)
-   goblin.root.rotation.y=field?-.846-.504*ready:0
-   goblin.update(t,swing,g&&act===2?bump(u,.386,.103):hitGob)
+   const [wind,strike,follow]=melee?attackPose(duo.x,[.726,1.216,1.982,2.595]):
+     attackPose(u*(act===1?2.54:act===2?2.14:act===3?1.32:2.08),
+      field&&!b?(act===2?[.789,1.301]:act===3?[.646]:act===4?[.604]:[]):
+      g&&act===1?[.647,1.683]:g&&act===4?[.927]:[])
+   const rest=st.weapon===2?.366:st.weapon===0?.792:.636
+   goblin.root.position.set(field?(b?1.282:rest):0,0,field?.041:g&&act===3?-.271*ready:0)
+   goblin.root.rotation.y=field?-1.388:0
+   const response=(!b&&act===2?0:hitGob)
+   goblin.update(t,strike,g&&act===2?bump(u,.386,.103):response,wind,follow,g&&act===3?ready:0)
   }
   spray.visible=field&&flash>.037
   if(spray.visible){

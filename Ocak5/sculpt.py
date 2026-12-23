@@ -18,19 +18,27 @@ def field(x,y,z):
   if yaw:X,Z=X*np.cos(yaw)+Z*np.sin(yaw),Z*np.cos(yaw)-X*np.sin(yaw)
   if tilt:Y,Z=Y*np.cos(tilt)+Z*np.sin(tilt),Z*np.cos(tilt)-Y*np.sin(tilt)
   return (np.sqrt((X/a)**2+(Y/b)**2+(Z/c)**2)-1)*min(a,b,c)
- h=ell(0,32,4,111,116,109)
+ h=ell(0,32,4,107,114,106)
+ # The jaw, occipital ridge, sternomastoid and shoulder ruff share one isosurface.
+ h=blend(h,ell(0,-71,-40,91,145,88,0,0,.467),39)
+ h=blend(h,ell(0,-151,-88,102,129,91,0,0,.325),23)
+ h=blend(h,ell(0,-224,-115,145,68,115,0,0,.11),29)
+ h=blend(h,ell(62,-147,-65,38,113,53,.21,0,.503),17)
+ h=blend(h,ell(0,-132,-7,68,126,49,0,0,.406),27)
+ h=blend(h,ell(0,-93,51,43,80,32,0,0,.593),21)
+ h=blend(h,ell(0,-179,-20,61,114,48,0,0,.34),12)
  h=blend(h,ell(0,65,45,99,79,77),22)
  h=blend(h,ell(0,-20,47,86,61,75),17)
  h=blend(h,ell(77,4,59,37,54,52,-.56,-.58),21)
  h=blend(h,ell(79,-14,31,50,30,55,-.6,-.5),15)
- h=blend(h,ell(51,72,96,47,25,31,.295,-.28),15)
+ h=blend(h,ell(51,68,96,49,24,32,.39,-.28),15)
  h=blend(h,ell(0,21,123,26,66,26,0,0,-.56),11)
  h=blend(h,ell(0,-51,112,43,28,49),14)
  h=blend(h,ell(0,-31,114,58,31,41),11)
  h=blend(h,ell(23,-22,145,32,30,33,-.39,-.31),8)
  h=blend(h,ell(0,-1,154,26,23,30),8)
  # slant the sockets, leave a lid around the eyes
- h=-blend(-h,ell(46,43,121,23.6,11.2,27,.283,-.27),5)
+ h=-blend(-h,ell(46,43,121,22.9,10.4,27,.327,-.27),5)
  # mouth line and philtrum
  h=-blend(-h,ell(20,-46+.10*x,155,33,2.7,24,.06,-.58),2)
  h=-blend(-h,ell(0,-26,178,2.5,17,6),2)
@@ -42,12 +50,12 @@ def field(x,y,z):
  ear=-blend(-ear,np.maximum(cavity,103-y),4)
  h=blend(h,ear,12)
  return h
-origin=np.array([-150,-100,-115])
+origin=np.array([-168,-309,-259])
 step=2
-x,y,z=[a.astype('f') for a in np.ogrid[-150:152:2,-100:230:2,-115:204:2]]
+x,y,z=[a.astype('f') for a in np.ogrid[-168:170:2,-309:237:2,-259:204:2]]
 volume=gaussian_filter(field(x,y,z),.69)
 v,f,_,_=marching_cubes(volume,0,gradient_direction='ascent')
-v,f=fs.simplify(v*step+origin,f,target_count=39000)
+v,f=fs.simplify(v*step+origin,f,target_count=59200)
 # triangle winding
 if (np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])*v[f[:,0]]).sum()<0:f=f[:,::-1]
 n=np.zeros(v.shape);e=np.eye(3)*1.4
@@ -80,6 +88,17 @@ def coat(v):
  for i in range(4):
   curve=35-18*i+.14*(x-80)+8*np.cos(z*.06+i*.8)+np.maximum(0,92-z)*.19
   mix(smooth((6-abs(y-curve))/3)*smooth((x-48-i*2)/32)*smooth((z+57)/44),[51,33,25])
+ # Faint rosettes transition into a ringed mantle and a pale bib.
+ neck=smooth((-y+27)/113)
+ arc=z-.39*y
+ pepper=.47*np.sin(.165*y+.136*z+.052*x)+.13*np.sin(.422*x+.871*y)
+ band=np.cos(.12*y-.053*z+1.416*np.sin(.078*x)+pepper)+.3*np.cos(.196*z+.106*y)
+ mix(neck*.88,[145,104,68])
+ mix(neck*smooth((.37-band)*1.12)*smooth((92-arc)/85),[55,39,28])
+ mix(neck*smooth((.994-band)*.69)*.081,[217,194,149])
+ mix(smooth((arc-49)/69)*smooth((85-x)/56)*smooth((-y+16)/57),[220,200,162])
+ mix(smooth((x-22)/32)*smooth((76-z)/47)*smooth((z+146)/79)*smooth((y+52)/24)*smooth((106-y)/63)*smooth((.8-band)*.91),[63,40,24])
+ mix(smooth((y-12)/46)*smooth((128-y)/38)*smooth((-z-12)/52)*smooth((.314-band)*1.58),[60,38,23])
  # ear rims and back patches
  ear=smooth((y-82)/29)*smooth((x-54)/21)*smooth((61-z)/27)
  mix(ear,[45,30,24])
@@ -99,17 +118,19 @@ def write(h,v,n,col,f):
 h=open('vasra.bin','wb')
 write(h,v,n,color,f)
 verts=v[f];area=np.linalg.norm(np.cross(verts[:,1]-verts[:,0],verts[:,2]-verts[:,0]),axis=1)
-s=rng.choice(len(f),69000,p=area/area.sum());alpha=rng.dirichlet([1,1,1],len(s))
+s=rng.choice(len(f),132000,p=area/area.sum());alpha=rng.dirichlet([1,1,1],len(s))
 q=(verts[s]*alpha[:,:,None]).sum(axis=1);norm=unit((n[f[s]]*alpha[:,:,None]).sum(axis=1))
 x,y,z=q.T
 retain=~(((abs(x)<24)&(y<12)&(z>167))|((z>92)&(np.abs(abs(x)-46)<24)&(np.abs(y-43-.24*(abs(x)-46))<11))|((y< -35)&(z>148)&(abs(x)<50)))
 q=q[retain];norm=norm[retain];x,y,z=q.T;num=len(x)
 ear=np.clip((y-106)/30,0,1)*np.clip((abs(x)-54)/20,0,1)
 ruff=smooth((abs(x)-59)/35)*smooth((46-y)/39)
-length=(4+ruff*24+ear*7+np.clip((y-184)/28,0,1)*24+smooth((-y-42)/33)*11)*rng.uniform(.48,1.29,num)
-d=np.stack([x*.007, -.73+np.clip((y-36)/52,0,1)*1.55+ear*1.8,-.87+ear*.73],axis=1)
-d=unit(d-norm*(d*norm).sum(1)[:,None]+norm*.32+rng.normal(0,.126,d.shape))
-w=unit(np.cross(d,norm+rng.normal(0,.33,d.shape)))*rng.uniform(.29,1.26,(num,1))
+ruff*=smooth((y+186)/106)
+mane=smooth((-y+29)/102)
+length=(6+ruff*36+ear*8+np.clip((y-184)/28,0,1)*24+smooth((-y-42)/33)*14+16*mane)*rng.uniform(.48,1.29,num)
+d=np.stack([x*.007, -.73-mane*1.63+np.clip((y-36)/52,0,1)*1.55+ear*1.8,-.87+ear*.73-mane*.39],axis=1)
+d=unit(d-norm*(d*norm).sum(1)[:,None]+norm*.28+rng.normal(0,.126,d.shape))
+w=unit(np.cross(d,norm+rng.normal(0,.33,d.shape)))*rng.uniform(.26,1.13,(num,1))
 tip=q+d*length[:,None]
 vf=np.stack([q-w-norm*.31,q+w-norm*.31,tip],1).reshape(-1,3)
 nf=np.repeat(unit(norm*.86+d*.14+rng.normal(0,.09,d.shape)),3,axis=0)

@@ -1,3 +1,6 @@
+import {drape} from './cloth.js'
+import {duration,score} from './score.js'
+import {optics} from './optics.js'
 import {arrows} from './flight.js'
 import {valley} from './vale.js'
 import {encounter} from './encounter.js'
@@ -19,6 +22,7 @@ let state=initial()
 const audit=window.__audit
 async function init(){
  const r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:!!audit})
+ const capture=optics(r)
  $('stage').append(r.domElement)
  let fast=!!window.__quick
  const density=()=>fast?Math.min(.92,devicePixelRatio,1450/Math.max(innerHeight,innerWidth)):Math.min(innerWidth<861?1.35:1.65,devicePixelRatio)
@@ -36,14 +40,14 @@ async function init(){
  sky.colorSpace=T.LinearSRGBColorSpace;sky.mapping=T.EquirectangularReflectionMapping;sky.flipY=true;sky.needsUpdate=true;sky.minFilter=sky.magFilter=T.LinearFilter
  scene.environment=sky;scene.environmentIntensity=.75;scene.environmentRotation.y=1.55
  scene.background=sky;scene.backgroundBlurriness=.071;scene.backgroundIntensity=.127;scene.backgroundRotation.y=2.7
- scene.fog=new T.FogExp2(0x414950,.058)
+ scene.fog=new T.FogExp2(0x243948,.058)
  const hemi=new T.HemisphereLight(0xfff6e4,0x798a99,.22);scene.add(hemi)
  function light(x,y,z,color,p){
   let l=new T.DirectionalLight(color,p);l.position.set(x,y,z);l.target.position.set(0,1,0);scene.add(l,l.target);return l
  }
- const key=light(-3.7,4.8,3.22,0xffe6c6,2.65);key.castShadow=true;key.shadow.mapSize.set(1536,1536)
+ const key=light(-3.7,4.8,3.22,0xffedf0,2.15);key.castShadow=true;key.shadow.mapSize.set(1536,1536)
  Object.assign(key.shadow.camera,{top:1.45,left:-1.44,bottom:-1.45,right:1.44,near:.1,far:10});key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.0016;key.shadow.bias=-.00012
- light(2.8,2,1.2,0xaacdf4,.91);light(2.2,3.72,-3.76,0xffce98,4.53);light(-2,.7,-2.9,0x7298b3,1.61)
+ light(2.8,2,1.2,0xaeceff,.898);light(2.2,3.72,-3.76,0x93daff,4.268);light(-2,.7,-2.9,0x86beff,1.693)
  const gltf=await new GLTFLoader().parseAsync(data,'')
  const hero=new T.Group();scene.add(hero)
  const equipment=equip(hero,gltf),{gear,solo}=equipment
@@ -83,6 +87,7 @@ async function init(){
      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+.082+(n-.5)*.66,.14,.94);')
   }
  }
+ const ripple=drape(equipment.find('12'))
  const actors=await cast(hero,JSON.parse($('meta').textContent),body,grain,animal)
  const earth=new T.Group;scene.add(earth)
  valley(earth,grain,rock,rand)
@@ -91,7 +96,7 @@ async function init(){
  for(let i=0;i<390;i++)pts.push((rand()-.5)*6,rand()*3,(rand()-.82)*4)
  dust.setAttribute('position',new T.Float32BufferAttribute(pts,3))
  const sparks=new T.Points(dust,new T.PointsMaterial({size:.006,color:0xffd792,transparent:true,opacity:.48,depthWrite:false}));earth.add(sparks)
- let pebbles=new T.InstancedMesh(new T.DodecahedronGeometry(1),new T.MeshStandardMaterial({color:0x423a34,roughness:.89}),1850)
+ let pebbles=new T.InstancedMesh(new T.DodecahedronGeometry(1,1),new T.MeshStandardMaterial({color:0x202a25,roughness:.624}),1850)
  let dummy=new T.Object3D()
  for(let i=0;i<pebbles.count;i++){
   const a=rand()*Math.PI*2,d=.24+rand()**2*5,s=.003+rand()**4*.034*Math.min(1,d*.84)
@@ -122,7 +127,7 @@ async function init(){
   const mountain=new T.Mesh(new T.CylinderGeometry(radius,radius,radius*.77,144,1,true),new T.MeshBasicMaterial({map,transparent:true,opacity:haze,side:T.BackSide,fog:false,depthWrite:false,toneMapped:false}))
   mountain.position.y=1.18;mountain.rotation.y=offset;mountain.renderOrder=radius>18?-10:-8;earth.add(mountain)
  }
- range(36,2.13,.452,'#43505b',.78);range(28,4.69,.279,'#212832',.913)
+ range(36,2.13,.232,'#152733',.497);range(28,4.69,.176,'#0a1924',.667)
  const makeHalo=(x,y,z,size,col,opacity)=>{
   const tile=document.createElement('canvas');tile.width=tile.height=256
   const cx=tile.getContext('2d'),spot=cx.createRadialGradient(128,128,0,128,128,128)
@@ -130,14 +135,14 @@ async function init(){
   const o=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(tile),color:col,opacity,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}))
   o.position.set(x,y,z);o.scale.setScalar(size);o.renderOrder=-6;earth.add(o)
  }
- makeHalo(5.25,3.75,-8.3,10.1,0xffcc83,.58);makeHalo(-1.7,1.4,-4,8.5,0x98bbd9,.33)
+ makeHalo(5.25,3.75,-8.3,10.1,0x72c6ff,.28);makeHalo(-1.7,1.4,-4,8.5,0x69a9e4,.261)
  const emberGeo=new T.BufferGeometry(),air=[]
  for(let i=0;i<690;i++){
   let x=(rand()-.5)*6,y=rand()**1.7*3.3,z=rand()*-6
   air.push(x,y,z,rand(),rand())
  }
  let xyz=new Float32Array(air.length*3/5);emberGeo.setAttribute('position',new T.BufferAttribute(xyz,3))
- const ember=new T.Points(emberGeo,new T.PointsMaterial({size:.013,color:0xff9745,transparent:true,opacity:.87,blending:T.AdditiveBlending,depthWrite:false}))
+ const ember=new T.Points(emberGeo,new T.PointsMaterial({size:.013,color:0x78dcff,transparent:true,opacity:.87,blending:T.AdditiveBlending,depthWrite:false}))
  ember.frustumCulled=false;earth.add(ember)
  ember.material.onBeforeCompile=s=>{
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`diffuseColor.a*=pow(max(0.,1.-2.*length(gl_PointCoord-vec2(.5))),1.55);
@@ -188,21 +193,43 @@ async function init(){
   ribbonFade.needsUpdate=true;ribbonPos.needsUpdate=true;trailGeometry.setDrawRange(0,(history.length-1)*6)
   streak.visible=history.length>1
  }
- let clean=false,idx=5,t=0,action=0,u=0,paused=false,spin=false,last=0,job=0,points
+ let duel=null,manualLens=false
+ let clean=false,idx=6,t=0,action=0,u=0,paused=false,spin=false,last=0,job=0,points
  const active=()=>actors[state.sex],mobile=()=>innerWidth<861||innerHeight<551
  function render(){
+  const chain=state.chain=duel===null?null:score(state.weapon,duel)
+  if(chain){
+   action=chain.action;u=chain.u
+   if(chosen!==action){chosen=action;pick('battle',action-1)}
+  }
   const phase=place(idx,state,t,action,u)
   floatAsh(t);points=shoot(active(),state,idx,t,action,u,phase);sparks.position.y=.102*Math.sin(t*.49);sparks.rotation.y=t*.031
+  ripple(t,points.fabric)
   motionFX()
   const weaponMesh=idx===4?equipment.single[1]:equipment.find('W1')
   weaponMesh.updateMatrix()
   flames(state.weapon===1&&state.fire&&idx<6,weaponMesh,t,equipment.items.entries.get('sword')?.line)
   feet.forEach(o=>o.visible=idx!==4)
   feet.forEach((o,i)=>{const f=points.feet[i];o.position.set(f.pad.x,.0017,f.pad.z+.046);o.rotation.y=f.angle;o.material.opacity=Math.max(.21,.94-f.pad.y*9)})
-  $('time').value=Math.round(u*1000)
+  $('time').value=Math.round((duel??u)*1000)
   $('phase').textContent=action===0?'Bekleme':(action===2?u<.17?'Gard':u<.7?'Blok':'Dönüş':action===3?'Kaçış':action===4?u<.43?'Karşılama':'Karşı vuruş':u<.2?'Hazırlık':u<.43?'İlk vuruş':u<.693?'Dönüş':u<.87?'Bitiriş':'Toparlanma')
   if(state.weapon===3&&action!==0&&action!==3)$('phase').textContent=phase.elapsed>=0?phase.elapsed<.174?'Bırakış':'Toparlanma':phase.stretch>.91?'Nişan':'Germe'
   if(idx>5)$('phase').textContent=action?buttons('battle')[action-1].lastChild.textContent:'Bekleme'
+  if(chain){
+   $('phase').textContent=chain.name
+   if(!manualLens){
+    const S=T.MathUtils.smoothstep,w=S(duel,0,.206)*(1-S(duel,.932,1))
+    const focus=w*(1-S(duel,.518,.836)*.4)
+    const dist=(7.39-2.49*focus)*Math.max(1,1.396/c.aspect)
+    const angle=w*(-.553+.864*S(duel,.13,.65)-.507*S(duel,.818,.994))
+    const hit=state.weapon===3?0:hitTimes[action].reduce((q,k)=>q+Math.exp(-(((u-k)/.033)**2)),0)
+    const jolt=hit*w
+    ctrl.target.set(.151-.253*focus+.022*jolt,1.51-.516*focus+.028*jolt,.18+.138*chain.sidestep)
+    c.position.copy(ctrl.target).add(V(Math.sin(angle)*dist,-.318+.848*focus+.662*chain.evade+.034*jolt,Math.cos(angle)*dist-.094*jolt))
+    c.lookAt(ctrl.target)
+    c.rotateZ(w*.028*Math.sin(7.75*duel)+.011*jolt)
+   }
+  }
   if(idx===3){
    const focus=(points.center||points.hand).clone()
    if(state.weapon!==0)focus.y-=state.weapon===1?.036:.089
@@ -212,14 +239,22 @@ async function init(){
   if(zoom>0){
    c.zoom=1-zoom*((action===2?.06:action===3?.052:.166));c.updateProjectionMatrix()
   }else if(c.zoom!==1){c.zoom=1;c.updateProjectionMatrix()}
-  r.render(scene,c)
+  c.updateMatrixWorld()
+  const lensAt=idx===6?dragon.skull.localToWorld(V(-.244,.053,.713)):null
+  capture(scene,c,ctrl,idx,fast,lensAt)
  }
  function draw(now){
-  job=0;let dt=Math.min(.1,(now-last)*.001);last=now
+  job=0;let dt=Math.max(0,Math.min(.1,(now-last)*.001));last=now
   if(!paused){
    if(slow)dt*=.5
    t+=dt
-   if(action){
+   if(duel!==null){
+    duel+=dt/duration(state.weapon)
+    if(duel>=1){
+     if(looping)duel%=1
+     else endDuel()
+    }
+   }else if(action){
     u+=dt/timeOf(state,action)
     if(u>=1){u=0;action=queued||(looping?chosen:0);chosen=action||chosen;queued=0;pick('battle',action-1)}
    }
@@ -250,13 +285,13 @@ async function init(){
   $('fire').disabled=st.weapon!==1;toggle($('fire'),st.fire&&st.weapon===1)
   $('target').hidden=idx!==5||st.weapon!==3
   $('target').textContent=st.enemy?'Hedef · Ejderha':'Hedef · Goblin'
-  if(monster)$('title').textContent=idx===7?'Gırıh':'Közkan'
+  if(monster)$('title').textContent=idx===7?'Gırıh':'Ayazkan'
   $('rack').classList.toggle('monstermode',monster)
   $('drawer').hidden=monster
   $('sub').hidden=false
   pick('race',st.race)
   $('sub').textContent=idx===4?'Silah incelemesi':(Object.keys(flags).some(k=>st[k])?arm:'İçlik')+'　/　'+label
-  if(monster)$('sub').textContent=idx===7?'Goblin   /   Bozkır yağmacısı':'Ejderha   /   Kül Geçidi'
+  if(monster)$('sub').textContent=idx===7?'Goblin   /   Bozkır yağmacısı':'Ejderha   /   Buzul vadisi'
   for(let id in flags)toggle($(id),st[id])
   pick('sex',st.sex);pick('armor',st.armor);pick('weapons',st.weapon);pick('palette',st.tint);pick('angles',idx)
   toggle($('beard'),st.beard);$('beard').style.display=st.sex||cat?'none':'block'
@@ -268,6 +303,7 @@ async function init(){
   schedule()
  }
  function frame(i){
+  if(i!==5&&duel!==null)endDuel()
   idx=i===4&&state.weapon===2?0:i;apply()
   const sex=state.sex,sc=state.weapon===0,sw=state.weapon===1,hel=state.helm,full=idx===0
   const poses=[[sc?.151:sw?-.066:0,(sex?.827:.9)+(hel?.068:0),.056,(sex?4.26:4.59)+(hel?.34:0),-.314,.046],[.004,(sex?1.553:1.68)+(hel?.055:0),.06,hel?1.29:.862,-.42,.021],[0,sex?1.237:1.343,.084,2.39,-.36,.075],[sc?-.022:sw?-.331:-.278,sex?(sc?.987:.794):(sc?1.109:.896),sc?.313:.182,sc?1.75:.824,-.41,.079],sw?[0,.323,0,2.48,.221,.012]:[-.071,.105,0,4.07,-.217,.026]]
@@ -283,7 +319,7 @@ async function init(){
   if(mobile()&&full)poses[0][1]-=.101
   if(idx>=5){
    const ratio=Math.max(1,1.43/c.aspect),m=mobile()
-   const extra=[[.151,1.51,.18,7.39,0,-.318],[0,3.642,3.259,12.07,-.588,.309],[0,.846,.079,3.987,-.303,.129],[-1.94,3.509,-1.301,Math.max(19.8,54/c.aspect),-.085,2.74]]
+   const extra=[[.151,1.51,.18,7.39,0,-.318],[0,3.162,2.72,12.86,-.947,.526],[0,.78,.079,4.247,-.349,.176],[-1.94,3.509,-1.301,Math.max(19.8,54/c.aspect),-.085,2.74]]
    const [tx,ty,tz,ds,ang,ht]=extra[idx-5]
    const distance=idx===8?ds:ds*(m?Math.max(1.06,(idx===5?.926:idx===6?1.163:.735)/c.aspect):idx===5?ratio:1)
    ctrl.target.set(tx,ty,tz);c.position.copy(ctrl.target).add(V(Math.sin(ang)*distance,ht,Math.cos(ang)*distance))
@@ -311,30 +347,47 @@ async function init(){
  const quality=()=>{
   r.shadowMap.enabled=!fast
   $('quality').textContent=fast?'Görüntü · Akıcı':'Görüntü · Yüksek'
+  $('speed').textContent=fast?'Akıcı':'Yüksek'
+  $('speed').setAttribute('aria-pressed',String(fast))
   $('quality').setAttribute('aria-pressed',String(fast))
   for(const a of actors)a.species.head.children[1].geometry.setDrawRange(0,fast?90000:Infinity)
   pebbles.count=fast?600:1850
  }
  quality()
- $('quality').onclick=()=>{fast=!fast;quality();r.setPixelRatio(density());schedule()}
+ $('speed').onclick=$('quality').onclick=()=>{fast=!fast;quality();r.setPixelRatio(density());schedule()}
  $('fire').onclick=()=>{state.fire=!state.fire;apply()}
  $('target').onclick=()=>{state.enemy=!state.enemy;frame(5)}
  buttons('race').forEach((b,i)=>b.onclick=()=>{state.race=i;state.hair=0;frame(idx===4?0:idx)})
  $('shield').onclick=()=>{state.shield=!state.shield;frame(idx)}
  buttons('sex').forEach((b,i)=>b.onclick=()=>{state.sex=i;frame(idx===4?0:idx)})
  buttons('armor').forEach((b,i)=>b.onclick=()=>{state.armor=i;if(!Object.keys(flags).some(k=>state[k]))Object.assign(state,{...dress(),helm:false});idx===4?frame(0):apply()})
- buttons('weapons').forEach((b,i)=>b.onclick=()=>{state.weapon=i;state.shield=i===1;history.length=0;frame(idx)})
+ buttons('weapons').forEach((b,i)=>b.onclick=()=>{if(duel!==null)endDuel();state.weapon=i;state.shield=i===1;history.length=0;frame(idx)})
  buttons('palette').slice(0,4).forEach((b,i)=>b.onclick=()=>{state.tint=i;apply()})
  $('hair').onclick=()=>{state.hair=1-state.hair;state.helm=false;frame(1)}
  $('beard').onclick=()=>{state.beard=!state.beard;state.helm=false;frame(1)}
  $('strip').onclick=()=>{Object.assign(state,dress(false),{weapon:2,shield:false});frame(idx===5?5:0)}
  $('dress').onclick=()=>{Object.assign(state,dress(),{shield:state.weapon===1,weapon:state.weapon===2?0:state.weapon});frame(idx===5?5:0)}
  const pause=flag=>{if(paused&&!flag)last=performance.now();paused=flag;$('stop').textContent=flag?'Oynat':'Duraklat';$('stop').title=flag?'Oynat':'Duraklat';toggle($('stop'),flag);schedule()}
- const rotate=flag=>{ctrl.autoRotate=spin=flag;toggle($('spin'),flag);$('spin').textContent=flag?'Durdur':'Döndür';schedule()}
+ const rotate=flag=>{if(flag)manualLens=true;ctrl.autoRotate=spin=flag;toggle($('spin'),flag);$('spin').textContent=flag?'Durdur':'Döndür';schedule()}
  $('spin').onclick=()=>rotate(!spin);$('stop').onclick=()=>pause(!paused)
  $('drawer').onclick=()=>{$('drawer').textContent=$('rack').classList.toggle('open')?'Kapat':'Teçhizat'}
  r.domElement.onpointerdown=()=>{$('rack').classList.remove('open');$('drawer').textContent='Teçhizat'}
+ function endDuel(){
+  duel=null;state.chain=null;u=action=queued=0;history.length=0
+  toggle($('duel'),false);$('duel').lastChild.textContent=' Düello'
+  pick('battle',-1)
+ }
+ function startDuel(){
+  if(duel!==null){endDuel();frame(5);return}
+  rotate(false);manualLens=false;queued=0;duel=0
+  frame(5);pause(false);history.length=0;chosen=0
+  toggle($('duel'),true);$('duel').lastChild.textContent=' Bitir'
+  $('rack').classList.remove('open');$('drawer').textContent='Teçhizat'
+ }
+ $('duel').onclick=startDuel
+ ctrl.addEventListener('start',()=>{manualLens=true})
  const play=i=>{
+  if(duel!==null){endDuel();frame(5)}
   if(idx>0&&idx<5)frame(0)
   if(mobile()){$('rack').classList.remove('open');$('drawer').textContent='Teçhizat'}
   if(!paused&&action&&u>.035&&u<.96){queued=i;buttons('battle').forEach((b,j)=>b.classList.toggle('queued',j===i-1));return}
@@ -368,10 +421,10 @@ async function init(){
  }
  $('slow').onclick=()=>toggle($('slow'),slow=!slow)
  $('loop').onclick=()=>{toggle($('loop'),looping=!looping);if(looping&&!action)play(chosen)}
- $('time').oninput=e=>{if(idx===4)frame(0);pause(true);action=chosen;pick('battle',action-1);u=+e.target.value/1000;queued=0;schedule()}
+ $('time').oninput=e=>{if(idx===4)frame(0);pause(true);if(duel!==null){duel=+e.target.value/1000;schedule();return}action=chosen;pick('battle',action-1);u=+e.target.value/1000;queued=0;schedule()}
  buttons('battle').forEach((b,i)=>b.onclick=()=>play(i+1))
- window.addEventListener('keydown',e=>{if(e.repeat)return;if(['1','2','3','4'].includes(e.key))play(+e.key);if(e.code==='Space'){e.preventDefault();pause(!paused)}})
- $('reset').onclick=()=>{state=initial();queued=0;chosen=1;looping=slow=false;toggle($('loop'),false);toggle($('slow'),false);for(const k of Array.from(stack.entries.keys()))stack.clear(k);list();t=u=action=0;pick('battle',-1);rotate(false);pause(false);frame(5)}
+ window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='5')startDuel();if(e.code==='KeyQ')$('quality').click();if(['1','2','3','4'].includes(e.key))play(+e.key);if(e.code==='Space'){e.preventDefault();pause(!paused)}})
+ $('reset').onclick=()=>{endDuel();state=initial();queued=0;chosen=1;looping=slow=false;toggle($('loop'),false);toggle($('slow'),false);for(const k of Array.from(stack.entries.keys()))stack.clear(k);list();t=u=action=0;pick('battle',-1);rotate(false);pause(false);frame(6)}
  const changeMode=()=>{
   clean=!clean
   document.querySelector('main').hidden=clean;$('veil').hidden=clean;size()
@@ -380,9 +433,9 @@ async function init(){
  window.addEventListener('keydown',ev=>{if(ev.code==='KeyH'||(ev.code==='Escape'&&clean))changeMode()})
  r.domElement.addEventListener('dblclick',changeMode)
  document.addEventListener('visibilitychange',()=>{last=performance.now()});window.onresize=size;size()
- window.inspectScene=()=>({...state,fast,flare:!!(state.fire&&state.weapon===1&&hero.visible),goblin:goblin.root.visible,dragon:dragon.root.visible,arrow:equipment.bow.root.visible&&hero.visible&&equipment.bow.arrow.visible,idx,t,u,action,queued,looping,slow,custom:Array.from(stack.entries.keys()),paused,triangles:r.info.render.triangles,grips:points?.grips,gear:gear.children.filter(x=>x.visible&&!x.isBone).map(x=>x.name)})
+ window.inspectScene=()=>({...state,duel,fast,flare:!!(state.fire&&state.weapon===1&&hero.visible),goblin:goblin.root.visible,dragon:dragon.root.visible,arrow:equipment.bow.root.visible&&hero.visible&&equipment.bow.arrow.visible,idx,t,u,action,queued,looping,slow,custom:Array.from(stack.entries.keys()),paused,triangles:r.info.render.triangles,grips:points?.grips,gear:gear.children.filter(x=>x.visible&&!x.isBone).map(x=>x.name)})
  if(audit)window.audit=(opts={},i=0,ts=0,act=0,phase=0,cam=null)=>{
-  Object.assign(state,opts);frame(i);t=ts;action=act;u=phase
+  Object.assign(state,opts);frame(i);t=ts;action=act;u=phase;duel=act===5?phase:null;manualLens=!!cam
   if(cam){ctrl.target.fromArray(cam.slice(0,3));c.position.fromArray(cam.slice(3));ctrl.update()}
   render();return window.inspectScene()
  }

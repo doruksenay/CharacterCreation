@@ -1,16 +1,26 @@
-# Kül Geçidi IV • Közkan
+# Kül Geçidi V • Ayazkan
 
 HTML tek başına çalışır. Bütün yerleşik modeller, animasyonlar, kod ve dokular dosyanın içindedir. WebGL 2 destekli, donanım hızlandırması açık güncel bir masaüstü tarayıcısı önerilir. Yerel HTML dosyalarının kapalı olduğu ortamlarda dosyayı bir HTTP sunucusundan da açabilirsiniz.
 
 ## İlk tur
 
-**Meydan** açılışta kahramanı, Közkan adlı ejderhayı ve Gırıh adlı goblini gösterir. Soldaki **Ejderha**, **Kanat açıklığı** ve **Goblin** düğmeleriyle yaratıkların ayrı kameralarına geçebilirsiniz. Canavar seçiliyken 1–4 tuşlarının işlevi değişir. Ejderha kükreyip ısırabilir, goblin kılıç savurabilir. Meydan'a dönünce karakterinizin ekipmanları korunur.
+Açılışta Ayazkan görünür. **1** ile kükremeyi, **4** ile ısırmayı izleyin. **5** veya sağ üstteki **Düello** ile meydandaki dövüşü başlatın. **Boşluk** ile durdurup zaman çubuğunu sürükleyin. Hareket sırasında fareyle sahneyi çevirdiğinizde kamera kontrolü size geçer. **5** ile sekansı bitirip **Meydan** görünümüne dönebilirsiniz.
+
+**Meydan** kahramanı, Ayazkan adlı ejderhayı ve Gırıh adlı goblini birlikte gösterir. Soldaki **Ejderha**, **Kanat açıklığı** ve **Goblin** düğmeleriyle yaratıkların ayrı kameralarına geçebilirsiniz. Canavar seçiliyken 1–4 tuşlarının işlevi değişir. Ejderha kükreyip ısırabilir, goblin pala savurabilir. Meydan'a dönünce karakterinizin ekipmanları korunur.
 
 **Kılıç** ile **Kızıl alev** açık gelir. Ateşin rengi çevredeki yüzeylere yansır. Alevleri kapatıp **Tutuş** kamerasından deri bilekliği inceleyebilirsiniz. Kolluk dirsek ile bilek arasındaki gerçek mesafeden ölçeklenir. Bileklik elin dönüşünün bir kısmını izler. Vaşra'nın botu diz, yüksek topuk ve ayağın ön kısmına ayrı ağırlıklarla bağlıdır.
 
 **Yay** seçildiğinde sol eldeki kalkan çıkar. Meydan'da **Hedef** düğmesine basarak yaratık değiştirin. Atış öncesi kiriş gerilir, yay kolları esner. Ok bırakıldığı andan itibaren elden bağımsız uçar. **Tam boy** kamerasında atıcının yandan görünüşünü, **Silah** kamerasında yayı inceleyebilirsiniz. **Yüz**, **Zırh** ve **Tutuş** kameralarından bir saldırı başlatmak tam boy görünümüne döndürür.
 
 Telefonda sağ üstteki **Teçhizat** menüsünü açın. Görüntü takılıyorsa panelin altındaki **Görüntü · Yüksek** düğmesine basıp **Akıcı** seçeneğine geçin. Bu ayar gölgeleri kapatır, çizim çözünürlüğünü, kıl ve küçük taş sayısını düşürür. Ölçülen animasyon pozları cihazınızın kare hızı garantisi vermez.
+
+## Bu sürümde neyi kontrol edebilirsiniz?
+
+- Vaşra için **Tümünü çıkar** ve **Yüz** seçeneklerini kullanıp kamerayı profilden enseye çevirin. Baş, ense ve boğaz tek yüzeydir. Ense omuzları, çene başın hareketini izler. İçliğin yakası boynu çevreler.
+- İnsanlarda aynı açıyı iki beden ve iki saç tipiyle karşılaştırın. Demir’de sakalın kökleri yüz yüzeyindeki üçgenlere dağıtıldı.
+- **Düello** sırasında kılıç ve kalkanla yapılan iki bloğu yana kaçış, karşı vuruş ve üçlü seri izler. Kalkanı çıkarıp tekrarlayabilir, orak veya yay seçebilirsiniz. Yayda tek atış, geriye çekilme ve çift atış sıralanır.
+- Ayazkan’ın boynuzlarını, baş, çene ve boyun hareketlerini **Ejderha** ve **Kanat açıklığı** kameralarıyla karşılaştırın. Gırıh’ın palası el ve dirsekle birlikte hareket eder.
+- Yüksek kalite modunda derinlik bulanıklığı, parlak bölgelerin ışık yayması ve temas gölgesi uygulanır. Görüntü ve animasyonlar tarayıcıda gerçek zamanlı üretilir. Hareketler elle belirlenen yolları ve eklem çözümünü kullanır. Hareket yakalama verisi kullanılmadı.
 
 ## Karakter ve ekipman
 
@@ -26,6 +36,8 @@ Kılıç sağ elde, Siper kalkanı sol eldedir. Kılıcı seçmek kalkanı da ta
 | 2 | Yüksek gard, iki darbe tepkisi ve toparlanma. Yayla uzun nişan ve atış |
 | 3 | Ağırlık aktararak geriye adım ve dönüş |
 | 4 | Kalkan darbesi ve kılıçla karşı vuruş. Kalkan yoksa silaha uygun karşı saldırı. Yayla çift atış |
+| 5 | Düelloyu başlat veya bitir |
+| Q | Yüksek ve Akıcı görüntü modları arasında geçiş yap |
 | Boşluk | Durdur veya devam et |
 | H veya sahneye çift tıklama | Arayüzü gizle veya göster |
 | Tekrar ve ½ hız | Hareketi döngüye al veya yavaşlat |
@@ -69,12 +81,17 @@ node test.mjs
 node compatibility.mjs
 node motion-test.mjs
 node flight-test.mjs
+node duel-test.mjs
+node beast-test.mjs
 node build.mjs
+node onizle.mjs
 ```
 
-HTML üst dizinde oluşturulur. `rig.js` karakter ve silah çözümlerini, `combat.js` hareket yollarını, `fit.js` beden profillerini ve dikişleri, `items.js` sonradan gelen parçaları, `shield.js` kalkanı, `feline.js` Vaşra anatomisini yönetir. `node blade.mjs` Alaca ve Siper dosyalarını, `node mantle.mjs` Lâl Kanat omuzluğunu üretir. Hazır Vaşra kafası `vasra.bin` içindedir. Yeniden üretmek isterseniz NumPy, SciPy, scikit-image ve fast-simplification kurulu bir ortamda `python sculpt.py` çalıştırın. `Katalog.glb` önceki sürümden gelen temel ekipman kütüphanesidir. Karakterlerin tamamını gösteren dosya HTML'dir.
+HTML üst dizinde oluşturulur. Son komut bu dosyayı yalnızca yerel bilgisayarda sunar. Terminalde çıkan adresi açın ve işiniz bittiğinde Ctrl+C ile durdurun. `rig.js` karakter ve silah çözümlerini, `combat.js` hareket yollarını, `fit.js` beden profillerini ve dikişleri, `items.js` sonradan gelen parçaları, `shield.js` kalkanı, `feline.js` Vaşra anatomisini yönetir. `node blade.mjs` Alaca ve Siper dosyalarını, `node mantle.mjs` Lâl Kanat omuzluğunu üretir. Hazır Vaşra kafası `vasra.bin` içindedir. Yeniden üretmek isterseniz NumPy, SciPy, scikit-image ve fast-simplification kurulu bir ortamda `python sculpt.py` çalıştırın. `Katalog.glb` önceki sürümden gelen temel ekipman kütüphanesidir. Karakterlerin tamamını gösteren dosya HTML'dir.
 
 Kiriş ve yay hareketlerini `archery.js`, okun uçuşunu `flight.js`, alevleri `flame.js`, sahneyi `vale.js`, yaratıkların anatomisi ve hareketlerini `beasts.js`, karşılaşmayı `encounter.js` yönetir. `node bow.mjs` örnek Karayel yayını üretir. `wild.bin` ve `rock.bin` hazırdır. Bunları yeniden üretmek için yukarıdaki Python bağımlılıklarıyla `python sculpt4.py` ve `python terrain.py` çalıştırın.
+
+`tide.js` ejderhanın üç boyutlu parçalarını ve eklemlerini, `score.js` düello geçişlerini, `groom.js` içlik yakasını ve insan kıl geometrisini, `cloth.js` pelerinin rüzgâr ve dönüşlere verdiği tepkiyi, `optics.js` kamera efektlerini yönetir.
 
 ## Doğrulama
 
@@ -84,9 +101,11 @@ Kiriş ve yay hareketlerini `archery.js`, okun uçuşunu `flight.js`, alevleri `
 
 `motion-test.mjs` dört silah seçeneği, iki ırk ve iki bedeni saniyede 60 örnekle tarar. 8.408 pozun 2.516 tanesi yaya ayrılmıştır. `peak` ve `peakBow` ardışık bilek dönüşlerini radyan olarak gösterir. `fore` kolluğun metal kenarının bileğe olan mesafesidir. Arada 6 mm deri payı vardır. `flight-test.mjs`, 32 atışta her iki hedefe giden okun uç noktasını denetler.
 
+`duel-test.mjs` saniyede 60 örneğe karşılık gelen 6.428 pozda bilek, tutuş, destek ayağı ve yaklaşık kalkan çarpışmasını inceler. `footSpeed` ardışık iki yer teması arasında ölçülen en büyük yer değiştirmedir ve metre cinsindendir. `beast-test.mjs` goblinin 193 hareket örneğinde en uzun üçgen kenarını ölçer. Test sonuçları animasyon hızına veya tüm kostümlerin hiç kesişmeyeceğine ilişkin bir garanti vermez.
+
 ## Kaynak ve lisanslar
 
-- Közkan, Gırıh, kaya yüzeyi, yaylar, alev efektleri, Vaşra başı ve kürkü, kalkan, Alaca, Lâl Kanat, hareketler ve uyarlama sistemi bu proje için oluşturuldu.
+- Ayazkan, Gırıh, kaya yüzeyi, yaylar, alev efektleri, Vaşra başı ve kürkü, kalkan, Alaca, Lâl Kanat, hareketler ve uyarlama sistemi bu proje için oluşturuldu.
 - İnsan bedenleri, ten, saç ve temel giysiler MakeHuman topluluğunun CC0 varlıklarına dayanır. [MakeHuman](https://github.com/makehumancommunity/makehuman) ve [varlık kütüphanesi](https://github.com/ffunch/vrm-avatar-maker/tree/1435345c66da752e0e7a3b6cbae2c09bb1766c98). Yazar listesi MAKEHUMAN-ASSETS.md içindedir. Kütüphanenin bir bölümü kullanılmıştır.
 - [Spruit Sunrise](https://polyhaven.com/a/spruit_sunrise), Poly Haven, CC0. Çevre aydınlatması Three.js r174 örneklerinden alındı.
 - [Three.js](https://threejs.org/), MIT. Lisans THREE-LICENSE.txt ve tek dosyalık uygulama içindedir.
