@@ -17,15 +17,15 @@ export function archerPose(st,action,u,t,profile,eye,shoulder){
  const phase=archPhase(action,u),{stretch,pull,raise,recoil,v,load,elapsed}=phase
  const {F,cat}=profile
  const dist=F*(cat?.578:.611)
- const yaw=.268*(1-raise)+.0027*sin(t*2),pitch=-.21*(1-raise)+(st.aimPitch??.067)*raise+recoil*.024
- const roll=-.529*(1-raise)-.116*raise+.186*recoil
+ const yaw=.754*(1-raise)+.0027*sin(t*2),pitch=-.117*(1-raise)+(st.aimPitch??.067)*raise+recoil*.024
+ const roll=-.314*(1-raise)-.116*raise+.186*recoil
  const q=new T.Quaternion().setFromEuler(new T.Euler(-pitch,yaw,roll,'YXZ'))
  const up=Y.clone().applyQuaternion(q),axis=V(0,0,1).applyQuaternion(q),side=V(1,0,0).applyQuaternion(q)
- const low=V(.238*F,shoulder.y-.349*F,.411*F)
+ const low=V(.084*F,shoulder.y-.244*F,.519*F)
  const cheek=eye.clone().add(V((cat?-.149:-.098)*F,-.066*F,(cat?.13:.085)*F))
  const port=up.clone().multiplyScalar(.061).addScaledVector(side,-.028)
  const hand=low.lerp(cheek.clone().sub(port).addScaledVector(axis,dist),raise)
- const span=.184+pull*(dist-.184)
+ const span=.221+pull*(dist-.221)
  const seat=hand.clone().add(port).addScaledVector(axis,-span)
  const fingers=seat.clone()
  if(elapsed>=0)fingers.copy(cheek).add(V(-.052*recoil,-.026*recoil,-.147*recoil)).lerp(seat,load)

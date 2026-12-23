@@ -59,11 +59,21 @@ export function makeShield(){
  loop(.068,.0029,.201,gilt);loop(.044,.004,.216,rim)
  add(new T.OctahedronGeometry(.045).scale(1,1,.49),turquoise,V(0,0,.224))
  for(let s of [-1,1]){
-  rod(V(-.196,s*.136,.096),V(.196,s*.136,.096),.013,dark)
-  rod(V(0,s*.089,0),V(0,s*.131,.106),.015,iron)
-  rod(V(0,s*.076,0),V(0,s*.099,0),.023,gilt)
+  // A backed iron handgrip, held close to the shield. The palm faces
+  // its recessed leather pad with clearance for the armoured knuckles.
+  rod(V(-.205,s*.127,.096),V(.205,s*.127,.096),.012,dark)
+  relief(rim,[V(-.078,s*.157),V(-.092,s*.114),V(0,s*.083),V(.092,s*.114),V(.078,s*.157)],.082,.003,.009)
+  for(let x of [-.184,-.063,.063,.184])stud(V(x,s*.128,.08),.007,gilt)
+
+  rod(V(0,s*.071,0),V(0,s*.121,.091),.016,iron)
+  for(let x of [-1,1])rod(V(0,s*.071,.005),V(x*.041,s*.125,.085),.008,rim)
+  rod(V(0,s*.063,0),V(0,s*.078,0),.023,gilt)
  }
- rod(V(0,-.089,0),V(0,.089,0),.018,leather)
+ profile(leather,[[.001,.103],[.121,.103],[.126,.093],[.114,.077],[.03,.073],[.001,.075]])
+ loop(.112,.003,.076,rim)
+ loop(.254,.007,.099,rim)
+ for(let i=0;i<28;i++)stud(point(i*tau/28,.254,.092),.004,iron)
+ rod(V(0,-.07,0),V(0,.07,0),.018,leather)
  for(let y=-.071;y<=.071;y+=.013)rod(V(0,y,0),V(0,y+.005,0),.019,wood)
  for(const [c,list] of group){
   const metal=![wood,leather,turquoise].includes(c),m=new T.MeshStandardMaterial({color:parseInt(c,16),roughness:c===enamel?.44:metal?.325:.71,metalness:metal?.78:.08,side:T.DoubleSide})

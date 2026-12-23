@@ -23,51 +23,6 @@ export function collar(root){
  batch(o)
  return o
 }
-export function groom(face,sex){
- const base=group(face),indices=[],p=[],n=[],color=[]
- let seed=18441+sex
- const rng=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296
- const c=V(0,sex?1.609:1.739,sex?.015:.032)
- function hairline(a){
-  const f=cos(a),x=sin(a)
-  return .913+.544*ss(1-f,.143,.741)+.241*ss(1-f,.809,1.31)+.312*ss(1-f,1.413,2)-.126*sin(4*x)**2*f+.029*sin(20*a)+.041*sin(a*12.1)
- }
- const radii=V(sex?.079:.081,sex?.113:.126,sex?.107:.121)
- for(let j=0;j<7130;j++){
-  const a=pi*(2*rng()-1),b=(rng()**.592)*(hairline(a)-.041)
-  const start=V(sin(a)*sin(b),cos(b),cos(a)*sin(b)),phase=rng()*pi*2
-  let dir=V(.21*cos(2*a)+.214*sin(b*3.12),.83*ss(start.z,-.23,.84)-.527,-.943)
-  dir.x+=.138*sin(22*a)+.166*cos(7*b)
-  dir.projectOnPlane(start).normalize()
-  let side=V().crossVectors(dir,start).normalize()
-  const tint=sex?new T.Color(0x452820):new T.Color(0x2c1c16)
-  tint.multiplyScalar(.426+1.215*rng()**2)
-  const wave=.004+.008*rng()+(sex?.001:.017)*Math.max(0,start.z)
-  const span=.319+.564*rng(),w=.000439+.00161*rng()**3
-  for(let k=0;k<=6;k++){
-   const t=k/6,m=t*span
-   const normal=start.clone().multiplyScalar(cos(m)).addScaledVector(dir,sin(m)).normalize()
-   const point=normal.clone().multiply(radii).add(c)
-   point.addScaledVector(normal,-.005+.003*t+wave*sin(t*pi*.97)+.002*cos(phase+5*t)+t**4*.001)
-   point.addScaledVector(side,.0036*sin(phase*.81+5*t))
-   const ix=p.length/3
-   for(let s of [-1,1]){
-    p.push(...point.clone().addScaledVector(side,s*w*(1-t**2)).toArray())
-    n.push(...normal.clone().addScaledVector(side,.388*s).normalize().toArray())
-    let value=(.267+.872*t)*(.916+.147*s)
-    color.push(tint.r*value,tint.g*value,tint.b*value)
-   }
-   if(k>0)indices.push(ix-2,ix-1,ix,ix-1,ix+1,ix)
-  }
- }
- const g=new T.BufferGeometry()
- for(let [nm,a] of [['position',p],['normal',n],['color',color]])g.setAttribute(nm,new T.Float32BufferAttribute(a,3))
- g.setIndex(indices)
- const h=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.643,side:T.DoubleSide}))
- h.receiveShadow=true;base.add(h)
- return base
-}
-
 // Scatter by triangle area in rest space, keeping sideburns attached to the jaw and ears clear.
 export function stubble(face,g){
  const o=group(face),index=g.index.array,ps=g.attributes.position,ns=g.attributes.normal

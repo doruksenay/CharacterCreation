@@ -26,6 +26,8 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
   let impact=b?phase.elapsed-(dx?.171:.041):act?Math.min(...strikes.map(x=>Math.abs(x-u)*2.27)):4
   let flash=b?bump(impact,.016,.064):Math.min(1,strikes.reduce((h,x)=>h+bump(u,x,.036),0))
   if(act===2&&!b)flash=Math.max(bump(u,.379,.042),bump(u,.632,.042))
+  const contacts=act===2?[.38,.621]:strikes
+  const elapsed=b?impact:contacts.length?Math.min(...contacts.filter(x=>x<=u).map(x=>(u-x)*(act===1?2.54:act===2?2.14:2.08))):9
   const near=field&&(!b||!dx),hitGob=near?flash:0,hitDrake=field&&dx?flash:0
   const turn=dx?3.004:1.736
   hero.position.set(field?-.697:0,0,field?.385:0)
@@ -62,18 +64,27 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
    const rest=st.weapon===2?.366:st.weapon===0?.792:.636
    goblin.root.position.set(field?(b?1.282:rest):0,0,field?.041:g&&act===3?-.271*ready:0)
    goblin.root.rotation.y=field?-1.388:0
-   const response=(!b&&act===2?0:hitGob)
+   const response=(!b&&act===2?0:b?hitGob:field?smooth(elapsed,-.018,.054)*(1-smooth(elapsed,.065,.309)):0)
    goblin.update(t,strike,g&&act===2?bump(u,.386,.103):response,wind,follow,g&&act===3?ready:0)
   }
-  spray.visible=field&&flash>.037
-  if(spray.visible){
-   const p=b?dx?V(.562,3.491,-3.467):V(1.094,1.253,.118):act===2?V(-.036,1.366,.189):V(.404,1.049,.047)
-   const age=b?hit((impact+.027)*9):hit(1-flash)
-   for(let i=0;i<108;i++){
-    const r=age*(.147+.254*(1+sin(i*443.1)))*(dx?1.741:1)
-    xyz.setXYZ(i,p.x+r*cos(i*4),p.y+r*sin(i*32)-age*age*.128,p.z+r*cos(i*3.6))
+  spray.visible=field&&elapsed>=0&&elapsed<.232&&act!==3
+  if(spray.visible)phase.contact=(pose,shield)=>{
+   const age=hit(elapsed/.232)
+   const at=pt=>pt.clone().applyQuaternion(hero.quaternion).add(hero.position)
+   let center=b?dx?V(.562,3.491,-3.467):V(1.094,1.253,.118):V(.417,1.177,.049)
+   const guard=pose.sh&&(act===2||act===4&&u<.46)
+   if(guard)center=at(V(-.036,.022,.164).applyQuaternion(shield.quaternion).add(pose.sh))
+   else if(!b&&pose.trail.tip){
+    const line=new T.Line3(at(pose.trail.base),at(pose.trail.tip))
+    const point=line.closestPointToPoint(center,true,V())
+    center.lerp(point,.5*(1-smooth(age,0,.376)))
    }
-   spray.material.opacity=flash;spray.material.size=dx?.05:.016
+   for(let i=0;i<108;i++){
+    const r=age*(.146+.254*(1+sin(i*443.1)))*(dx?1.741:1)
+    xyz.setXYZ(i,center.x+r*cos(i*4),center.y+r*sin(i*32)+.092*age-age*age*.197,center.z+r*cos(i*3.6))
+   }
+   spray.material.color.set(guard?0xffcb8a:0xff7622)
+   spray.material.opacity=Math.pow(1-age,1.51);spray.material.size=dx?.05:.022
    xyz.needsUpdate=true
   }
   return phase

@@ -193,8 +193,8 @@ async function init(){
   ribbonFade.needsUpdate=true;ribbonPos.needsUpdate=true;trailGeometry.setDrawRange(0,(history.length-1)*6)
   streak.visible=history.length>1
  }
- let duel=null,manualLens=false
- let clean=false,idx=6,t=0,action=0,u=0,paused=false,spin=false,last=0,job=0,points
+ let duel=null,manualLens=false,leftGrip=false
+ let clean=false,idx=0,t=0,action=0,u=0,paused=false,spin=false,last=0,job=0,points
  const active=()=>actors[state.sex],mobile=()=>innerWidth<861||innerHeight<551
  function render(){
   const chain=state.chain=duel===null?null:score(state.weapon,duel)
@@ -205,6 +205,7 @@ async function init(){
   const phase=place(idx,state,t,action,u)
   floatAsh(t);points=shoot(active(),state,idx,t,action,u,phase);sparks.position.y=.102*Math.sin(t*.49);sparks.rotation.y=t*.031
   ripple(t,points.fabric)
+  phase.contact?.(points,equipment.shield)
   motionFX()
   const weaponMesh=idx===4?equipment.single[1]:equipment.find('W1')
   weaponMesh.updateMatrix()
@@ -215,6 +216,7 @@ async function init(){
   $('phase').textContent=action===0?'Bekleme':(action===2?u<.17?'Gard':u<.7?'Blok':'Dönüş':action===3?'Kaçış':action===4?u<.43?'Karşılama':'Karşı vuruş':u<.2?'Hazırlık':u<.43?'İlk vuruş':u<.693?'Dönüş':u<.87?'Bitiriş':'Toparlanma')
   if(state.weapon===3&&action!==0&&action!==3)$('phase').textContent=phase.elapsed>=0?phase.elapsed<.174?'Bırakış':'Toparlanma':phase.stretch>.91?'Nişan':'Germe'
   if(idx>5)$('phase').textContent=action?buttons('battle')[action-1].lastChild.textContent:'Bekleme'
+  if(idx!==4&&idx<6&&state.weapon===1&&action===1)$('phase').textContent=u<.23?'Yüklenme':u<.428?'Çapraz kesiş':u<.687?'Ters kesiş':u<.911?'Tepe vuruşu':'Garda dönüş'
   if(chain){
    $('phase').textContent=chain.name
    if(!manualLens){
@@ -231,13 +233,14 @@ async function init(){
    }
   }
   if(idx===3){
-   const focus=(points.center||points.hand).clone()
-   if(state.weapon!==0)focus.y-=state.weapon===1?.036:.089
+   const focus=(leftGrip&&points.sh?points.sh:points.center||points.hand).clone()
+   if(state.weapon===3)focus.lerp(points.archery.fingers,.483)
+   if(leftGrip&&points.sh)focus.z-=.035
    c.position.add(focus.clone().sub(ctrl.target));ctrl.target.copy(focus)
   }
   const zoom=idx===0&&action&&state.weapon!==2?Math.min(T.MathUtils.smoothstep(u,0,.17),1-T.MathUtils.smoothstep(u,.84,1)):0
   if(zoom>0){
-   c.zoom=1-zoom*((action===2?.06:action===3?.052:.166));c.updateProjectionMatrix()
+   c.zoom=1-zoom*((state.weapon===1?action===2?-.044:action===3?.019:.102:state.weapon===3?.027:.166));c.updateProjectionMatrix()
   }else if(c.zoom!==1){c.zoom=1;c.updateProjectionMatrix()}
   c.updateMatrixWorld()
   const lensAt=idx===6?dragon.skull.localToWorld(V(-.244,.053,.713)):null
@@ -283,6 +286,9 @@ async function init(){
   const moves=monster?(idx===7?['Pala savur','Darbe al','Geri çekil','Hamle']:['Kükre','Darbe al','Geri çekil','Isır']):st.weapon===3?['Ok at','Nişan al','Geri adım','Çift atış']:['Seri saldırı','Savunma','Geri adım',lastText]
   buttons('battle').forEach((b,j)=>b.innerHTML='<small>'+(j+1)+'</small>'+moves[j])
   $('fire').disabled=st.weapon!==1;toggle($('fire'),st.fire&&st.weapon===1)
+  const grips=buttons('angles')[3]
+  grips.textContent=idx===3&&st.weapon===1&&st.shield?(leftGrip?'Kılıç tutuşu':'Kalkan tutuşu'):'Tutuş'
+  grips.title=idx===3&&st.weapon===1&&st.shield?'Diğer ele geç':'Elleri ve kabzayı incele'
   $('target').hidden=idx!==5||st.weapon!==3
   $('target').textContent=st.enemy?'Hedef · Ejderha':'Hedef · Goblin'
   if(monster)$('title').textContent=idx===7?'Gırıh':'Ayazkan'
@@ -303,18 +309,20 @@ async function init(){
   schedule()
  }
  function frame(i){
+  if(i!==3||state.weapon!==1||!state.shield)leftGrip=false
   if(i!==5&&duel!==null)endDuel()
   idx=i===4&&state.weapon===2?0:i;apply()
   const sex=state.sex,sc=state.weapon===0,sw=state.weapon===1,hel=state.helm,full=idx===0
-  const poses=[[sc?.151:sw?-.066:0,(sex?.827:.9)+(hel?.068:0),.056,(sex?4.26:4.59)+(hel?.34:0),-.314,.046],[.004,(sex?1.553:1.68)+(hel?.055:0),.06,hel?1.29:.862,-.42,.021],[0,sex?1.237:1.343,.084,2.39,-.36,.075],[sc?-.022:sw?-.331:-.278,sex?(sc?.987:.794):(sc?1.109:.896),sc?.313:.182,sc?1.75:.824,-.41,.079],sw?[0,.323,0,2.48,.221,.012]:[-.071,.105,0,4.07,-.217,.026]]
+  const poses=[[sc?.151:sw?-.066:0,(sex?.929:1.026)+(hel?.068:0),.056,(sex?4.22:4.64)+(hel?.34:0),-.314,.046],[.004,(sex?1.553:1.68)+(hel?.055:0),.06,hel?1.29:.862,-.42,.021],[0,sex?1.237:1.343,.084,2.39,-.36,.075],[sc?-.022:sw?-.331:-.278,sex?(sc?.987:.794):(sc?1.109:.896),sc?.313:.182,sc?1.75:.824,-.41,.079],sw?[0,.323,0,2.48,.221,.012]:[-.071,.105,0,4.07,-.217,.026]]
   if(state.weapon===3){
-   poses[0]=[0,1.094,.36,5.58,-1.156,.16]
-   poses[3]=[0,1,.22,1.663,-.879,.18];poses[4]=[0,0,0,3.97,-.461,.034]
+   poses[0]=[0,1.044,.325,5.39,-.626,.16]
+   poses[3]=[0,1,.22,1.839,-.906,.24];poses[4]=[0,0,0,3.97,-.461,.034]
   }
   if(state.race===1){
    poses[1]=[.023,sex?1.543:1.668,.157,hel?1.44:1.214,-.485,.038]
-   if(state.weapon!==3){poses[0][0]=sc?.076:-.043;poses[0][4]=sc?-.32:-.38}
+   if(state.weapon!==3){poses[0][0]=sc?.076:-.043;poses[0][4]=sc?-.32:-.324}
   }
+  if(sw)poses[3]=leftGrip?[.167,1.201,.411,1.016,2.166,.231]:[-.399,1.176,.315,.947,-1.169,.17]
   if(sw&&state.shield)poses[4]=[.011,.324,0,2.56,-.153,.006]
   if(mobile()&&full)poses[0][1]-=.101
   if(idx>=5){
@@ -341,6 +349,7 @@ async function init(){
   b.onclick=()=>{state[k]=!state[k];idx===4||k==='helm'?frame(idx===4?0:idx):apply()}
  }
  buttons('angles').forEach((b,i)=>b.onclick=()=>{
+  if(i===3&&idx===3&&state.weapon===1&&state.shield)leftGrip=!leftGrip
   if((idx>5)!==(i>5)){u=action=queued=0;pick('battle',-1)}
   $('rack').classList.remove('open');$('drawer').textContent='Teçhizat';frame(i)
  })
@@ -424,7 +433,7 @@ async function init(){
  $('time').oninput=e=>{if(idx===4)frame(0);pause(true);if(duel!==null){duel=+e.target.value/1000;schedule();return}action=chosen;pick('battle',action-1);u=+e.target.value/1000;queued=0;schedule()}
  buttons('battle').forEach((b,i)=>b.onclick=()=>play(i+1))
  window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='5')startDuel();if(e.code==='KeyQ')$('quality').click();if(['1','2','3','4'].includes(e.key))play(+e.key);if(e.code==='Space'){e.preventDefault();pause(!paused)}})
- $('reset').onclick=()=>{endDuel();state=initial();queued=0;chosen=1;looping=slow=false;toggle($('loop'),false);toggle($('slow'),false);for(const k of Array.from(stack.entries.keys()))stack.clear(k);list();t=u=action=0;pick('battle',-1);rotate(false);pause(false);frame(6)}
+ $('reset').onclick=()=>{endDuel();state=initial();queued=0;chosen=1;looping=slow=false;toggle($('loop'),false);toggle($('slow'),false);for(const k of Array.from(stack.entries.keys()))stack.clear(k);list();t=u=action=0;pick('battle',-1);rotate(false);pause(false);frame(0)}
  const changeMode=()=>{
   clean=!clean
   document.querySelector('main').hidden=clean;$('veil').hidden=clean;size()
@@ -435,7 +444,7 @@ async function init(){
  document.addEventListener('visibilitychange',()=>{last=performance.now()});window.onresize=size;size()
  window.inspectScene=()=>({...state,duel,fast,flare:!!(state.fire&&state.weapon===1&&hero.visible),goblin:goblin.root.visible,dragon:dragon.root.visible,arrow:equipment.bow.root.visible&&hero.visible&&equipment.bow.arrow.visible,idx,t,u,action,queued,looping,slow,custom:Array.from(stack.entries.keys()),paused,triangles:r.info.render.triangles,grips:points?.grips,gear:gear.children.filter(x=>x.visible&&!x.isBone).map(x=>x.name)})
  if(audit)window.audit=(opts={},i=0,ts=0,act=0,phase=0,cam=null)=>{
-  Object.assign(state,opts);frame(i);t=ts;action=act;u=phase;duel=act===5?phase:null;manualLens=!!cam
+  if(Object.keys(opts).length||idx!==i||!cam){Object.assign(state,opts);frame(i)}t=ts;action=act;u=phase;duel=act===5?phase:null;manualLens=!!cam
   if(cam){ctrl.target.fromArray(cam.slice(0,3));c.position.fromArray(cam.slice(3));ctrl.update()}
   render();return window.inspectScene()
  }

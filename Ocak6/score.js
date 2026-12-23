@@ -20,7 +20,7 @@ export function score(weapon,progress){
  // Leave the attack line on the free foot, follow with the rear foot, drive back through the guard.
  const contact=bow?0:span(x,.01,.47,6.16,6.56)
  const evade=bow?0:span(x,1.36,1.918,2.16,2.916)
- const sidestep=bow?0:span(x,1.456,2.096,2.46,3.014)
+ const sidestep=bow?0:span(x,1.456,2.041,2.177,2.745)
  const pivot=bow?0:span(x,3.418,3.842,4.11,4.617)
  const finisher=bow?0:span(x,5.49,5.981,6.045,6.53)
  const name=bow?(x<2.24?'İlk atış':x<3.72?'Geri sıçrama':'Çift atış'):

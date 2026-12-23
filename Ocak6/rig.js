@@ -1,4 +1,4 @@
-import {collar,groom,stubble} from './groom.js'
+import {collar,stubble} from './groom.js'
 import {companion} from './feline.js'
 import {profile,seam,waistband,linedBoot,cuff,bootSkin} from './fit.js'
 import {makeBow,archerPose} from './archery.js'
@@ -39,7 +39,7 @@ export async function cast(scene,desc,data,grain,animal){
   const skeleton=new T.Skeleton(Object.values(bones));skeleton.calculateInverses()
   const filters=[],mid={chest:desc.bones.indexOf('chest'),hips:desc.bones.indexOf('hips')}
   const y0=joints.spine05[0].y
-  const neckline=collar(root),hairLayer=groom(face,sex)
+  const neckline=collar(root)
   const waistBand=waistband(root,skeleton,sex,y0,mid)
   const restJ=Object.fromEntries(Object.entries(joints).map(([k,p])=>[k,p.map(v=>v.clone())]))
   for(const [name,w] of Object.entries(parts)){
@@ -52,7 +52,7 @@ export async function cast(scene,desc,data,grain,animal){
    const eye=name==='eye',skin=name==='skin',hair=!w.ids&&!eye
    let m=new T.MeshStandardMaterial({map:tex[w.tex],vertexColors:!!w.ao,roughness:eye?.19:skin?.54:hair?.63:.81,side:skin?T.FrontSide:T.DoubleSide,alphaTest:hair?.35:0})
    m.name=name
-   if(hair){m.alphaToCoverage=true;m.alphaTest=.23
+   if(hair){m.alphaToCoverage=false;m.alphaTest=.29
     if(['brow','lash','beard','mustache'].includes(name)){m.transparent=true;m.depthWrite=false;m.alphaToCoverage=false;m.alphaTest=.027}
     if(['hair','alt'].includes(name)){
      m.bumpMap=m.map;m.bumpScale=.0021;m.roughness=.77
@@ -101,7 +101,7 @@ export async function cast(scene,desc,data,grain,animal){
      diffuseColor.rgb*=vec3(1.036,.99,.949)*(1.+(n-.5)*.129+(fleck-.5)*.077);
      diffuseColor.rgb*=mix(vec3(1.),vec3(1.032,.851,.808),redness);
      diffuseColor.rgb*=1.-vec3(.463,.66,.701)*speck*redness;
-     diffuseColor.rgb*=1.-.937*smoothstep(.066,.083,cheek.y);
+     diffuseColor.rgb*=1.-.937*smoothstep(.067,.08,cheek.y);
      vec2 orbit=(vec2(abs(d.x)-.032,d.y+.006))/vec2(.031,.019);
      float crease=abs(length(orbit)-.72+.046*fleck);
      float under=(1.-smoothstep(.002,.013,d.y))*faceZone;
@@ -176,25 +176,8 @@ export async function cast(scene,desc,data,grain,animal){
    const o=mesh[name]=w.ids?new T.SkinnedMesh(g,m):new T.Mesh(g,m)
    o.name=name;o.frustumCulled=false;o.castShadow=o.receiveShadow=true;if(eye||name==='lash'||name==='brow')o.castShadow=false
    if(w.ids){root.add(o);o.bind(skeleton,new T.Matrix4())}else face.add(o)
-   if(name==='hair'||name==='alt'){
-    const strands=[],points=g.attributes.position,centre=joints.head[0].clone().add(V(0,.051,-.015))
-    let seed=53
-    const next=()=>((seed=Math.imul(1103515245,seed)+12345>>>0)/4294967296)
-    for(let h=0;h<1330;h++){
-     const start=V().fromBufferAttribute(points,Math.floor(next()*points.count)),off=diff(start,centre)
-     if(off.y<-.081||off.length()<.086)continue
-     let root=start.clone(),n=off.normalize()
-     let tangent=V((next()-.5)*.6,-.51-next()*.48,-.5).projectOnPlane(n).normalize()
-     const size=sex?.01+next()*.037:.005+next()*.018,fuzz=.0006+next()**3*(sex?.005:.003)
-     for(let j=1;j<=6;j++){
-      let t=j/6,q=start.clone().addScaledVector(tangent,size*t).addScaledVector(n,Math.sin(t*Math.PI)*fuzz-.014*t*t)
-      strands.push(...root.toArray(),...q.toArray());root=q
-     }
-    }
-    const fine=new T.BufferGeometry();fine.setAttribute('position',new T.Float32BufferAttribute(strands,3))
-    const wisps=new T.LineSegments(fine,new T.LineBasicMaterial({color:0x291a14,transparent:true,opacity:.23,depthWrite:false}))
-    o.add(wisps)
-   }
+   // Both hairstyles already contain scalp and flyaway cards. Only the
+   // selected mesh renders or casts shadows, without a second procedural shell.
    if(w.zone){
     let zones=u(w.zone)
     if(name==='skin'){
@@ -227,13 +210,13 @@ export async function cast(scene,desc,data,grain,animal){
   const update=st=>{
    root.visible=sex===st.sex;if(!root.visible)return
    const cat=st.race===1;species.set(st)
-   neckline.visible=!st.chest&&!st.collar;hairLayer.visible=true
+   neckline.visible=!st.chest&&!st.collar
    waistBand.visible=true
    for(const [name,pts] of Object.entries(restJ))pts.forEach((p,i)=>{
     let a=joints[name][i];a.copy(p)
     if(cat&&/upperarm|lowerarm|wrist|finger/.test(name))a.x+=.132*T.MathUtils.clamp(p.x,-.343,.343)
    })
-   face.visible=!st.helm&&!cat;mesh.hair.visible=!st.hair;mesh.alt.visible=!!st.hair
+   face.visible=!st.helm&&!cat;mesh.hair.visible=face.visible&&!st.hair;mesh.alt.visible=face.visible&&!!st.hair
    if(mesh.mustache){mesh.mustache.visible=mesh.beard.visible=false;if(scruff)scruff.visible=!!st.beard}
    mesh.pants.visible=st.pants;mesh.short.visible=!st.pants
    mesh.mitten0.visible=st.gloves&&(st.weapon===2||st.weapon===3);mesh.mitten1.visible=st.gloves&&st.weapon!==3&&st.weapon!==0&&!(st.weapon===1&&st.shield)
@@ -259,6 +242,29 @@ export function equip(scene,gltf){
   if(/^M|^12/.test(a.name)){
    a.updateMatrix()
    a.traverse(o=>{if(o.isMesh)o.geometry.applyMatrix4(a.matrix)})
+  }
+  if(a.name.startsWith('G1')||a.name.startsWith('G2')){
+   // Anchor the palm to the hilt and the open cuff to the actual wrist. Only
+   // the small leather portion flexes. Finger armour keeps its rest shape.
+   const bindings=[]
+   a.traverse(o=>{
+    if(!o.isMesh)return
+    const g=o.geometry=o.geometry.clone(),p=g.attributes.position,rows=[]
+    for(let i=0;i<p.count;i++){
+     let blend=T.MathUtils.smoothstep(-p.getZ(i),.079,.32)
+     if(blend)rows.push([i,p.getX(i),p.getY(i),p.getZ(i),blend])
+    }
+    if(rows.length)bindings.push([p,rows])
+   })
+   a.userData.sleeve=(w,q,origin,scale)=>{
+    const shift=diff(w,origin).applyQuaternion(q.clone().invert()).divide(scale).add(V(0,0,.326))
+    for(const [p,rows] of bindings){
+     for(let i=0;i<rows.length;i++){
+      const [k,x,y,z,b]=rows[i];p.setXYZ(k,x+b*shift.x,y+b*shift.y,z+b*shift.z)
+     }
+     p.needsUpdate=true
+    }
+   }
   }
   gear.add(a);a.rotation.set(0,0,0);a.position.set(0,0,0);a.scale.setScalar(.25)
   if(a.name.startsWith('A1')){
@@ -323,24 +329,39 @@ export function pose(actor,equipment,st,t,action,u){
  const j=(key,i=0)=>joints[key][i]
  const female=st.sex===1,sc=st.weapon===0,sw=st.weapon===1,off=sw&&st.shield,arch=st.weapon===3
  const fit=profile(st.sex,st.race),{F,cat,width,depth}=fit
- const anim=motion(st,action,u),feet=[],trail={}
+ const anim=motion(st,action,u),feet=[],trail={},arms=[]
  const {pos:[coil,duck,lean,step,sway,tilt],level:actionLevel,pulse,wind,lag}=anim
  let breath=Math.sin(t*1.58),shift=Math.sin(.77*t),blink=Math.max(0,1-Math.abs((t+1.53)%4.77-2.3)/.114)
  for(let o of [mesh.skin,mesh.lash,mesh.brow])o.morphTargetInfluences[0]=blink*.91
  let cut=action===1||action===4,block=action===2,dodge=action===3
  const base=j('spine05')
- const hip=base.clone().add(V(.021+.008*shift+sway*F,-.017-duck*.79+.002*breath-(cat?.049:0),-.019+step*F))
- const hq=rot(.018+lean*.21,(cat?-.225:-.156)+coil*.486+(anim.hipLead||0),.02+shift*.008+tilt*.37)
+ const hip=base.clone().add(V(.002+.005*shift+sway*F,-(arch?.045:sw?.072:.046)-duck*.79+.002*breath-(cat?.049:0),-.019+step*F))
+ const hq=rot(.018+lean*.21,(sw?-.37:cat?-.251:-.187)+coil*.61+(anim.hipLead||0),.02+shift*.008+tilt*.37)
  const hipRest=p=>move(diff(p,base),hq,hip)
+ // Plant at the intended foot support. The pelvis yields when a long step
+ // would otherwise pull the rear ankle away from a planted boot.
+ const supports=new Map()
+ let sink=0
+ for(const s of [-1,1]){
+  const side=s<0?'.R':'.L',H=j('upperleg01'+side),K=j('lowerleg01'+side),A=j('foot'+side)
+  const [stepZ,lift,sideShift]=anim.foot(s),angle=(s<0?-.56:.126)+coil*.041+(s>0?.91:-.51)*sideShift
+  const pad=V(((s<0?-.236:.222)*fit.stance+sideShift)*F,.001+lift*F,s*(sw?.183:.139)*F-.03+stepZ*F)
+  const ankle=pad.clone().add(V(0,cat?.198*F:A.y+(st.boots?.018:0),cat?-.078*F:0))
+  const len=H.distanceTo(K)+K.distanceTo(A)*fit.lowerLeg-.005
+  const reach=hipRest(H).sub(ankle)
+  sink=Math.max(sink,reach.y-Math.sqrt(Math.max(.001,len**2-reach.x**2-reach.z**2)))
+  supports.set(s,{pad,ankle,angle})
+ }
+ hip.y-=Math.min(.083,sink)
  const waist=V(0,base.y+.092,0),hingeP=hipRest(waist)
- const cq=rot((cat?.138:.025)+.009*breath+lean*.78,(sw?-.24:sc?-.13:-.12)+coil+.02*shift,-.049+.018*shift+tilt)
+ const cq=rot((cat?.099:.042)+.012*breath+lean*.78,(sw?-.375:sc?-.217:-.12)+coil+.012*shift,-.008+.008*shift+tilt)
  const torso=p=>move(diff(p,waist),cq,hingeP)
  at(actor.neckline,cq,torso(V(0,female?1.355:1.483,female?-.026:.003)),V(),width,F,depth)
  atBone('hips',base,hip,hq);atBone('chest',waist,hingeP,cq)
  const neck=j('neck01'),nPos=torso(neck),nq=rot((cat?.245:.001)+lean*.4,.04+coil*.34,-.024+.017*shift)
  const head=j('head'),hPos=move(diff(head,neck),nq,nPos)
  if(cat)hPos.add(V(0,-.023,-.015).applyQuaternion(cq))
- let look=rot((cat?.047:.086)+.018*Math.sin(t*.94)+.019*actionLevel+.044*pulse,-.235+.065*Math.sin(t*.64)+coil*.238+.183*actionLevel+(anim.hipLead||0)*.737,.023+.019*shift+tilt*.43)
+ let look=rot((cat?.043:.061)+.014*Math.sin(t*.94)+.019*actionLevel+.044*pulse,-.097+.047*Math.sin(t*.64)+coil*.142+.097*actionLevel+(anim.hipLead||0)*.737,.023+.019*shift+tilt*.43)
  atBone('neck',neck,nPos,nq);atBone('head',head,hPos,look);at(face,look,hPos,head)
  if(female&&!cat&&!st.helm){
   // Blend long hair from the head transform into the cloth frame down the back.
@@ -386,7 +407,8 @@ export function pose(actor,equipment,st,t,action,u){
  }
  const [defPos,syaw,spitch,sroll]=aim(anim.shield),defQ=rot(spitch,syaw,sroll)
  const defAxis=Y.clone().applyQuaternion(defQ)
- if(sw||sc){
+ if(sw)center=aim(anim.tool)[0]
+ if(sc){
   const [p,yaw,angle,roll]=aim(anim.tool),elev=angle+.015*breath
   center=p
   axis=V(Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev))
@@ -395,17 +417,53 @@ export function pose(actor,equipment,st,t,action,u){
  }
  const rightTurn=toolQ?.clone().multiply(rot(0,anim.roll??wristAngle(sc,action,u)))
  function solveGrip(s,a,upper,lower){
-   let e,w,palmQ,handle=arch?(s<0?archery.fingers:archery.hand):off&&s>0?defPos.clone():center.clone().addScaledVector(axis,sc?s*.225:0)
+   let e,w,palmQ,handle=arch?(s<0?archery.fingers:archery.hand):off&&s>0?defPos.clone():sw?center.clone():center.clone().addScaledVector(axis,sc?s*.225:0)
    const up=off&&s>0?defAxis:axis
    let pole=V(s*.548,-.63,-.84).applyQuaternion(cq)
-   if(arch)pole=s<0?V(-1,-.85+archery.phase.raise*1.18,-.809):V(.72,-.67,-.41)
+   if(sw&&s<0){
+    // The sword hand drives the elbow and wrist. A diagonal hammer grip transmits
+    // blade rotation through the forearm, with the thumb always toward the guard.
+    const [,,,spin,bend,edge]=anim.tool
+    const point=handle,reach=.084*F
+    pole=V(-.86-.32*anim.wind,-1.17,-.638)
+    e=hinge(a,point,upper,lower+reach,pole.clone())
+    const dir=diff(point,e).normalize()
+    const knuckle=align(Z,dir).multiply(rot(0,0,spin))
+    palmQ=knuckle.clone().multiply(rot(bend,0,0))
+    const swordQ=palmQ.clone().multiply(rot(0,edge,0))
+    const cushion=knuckle.clone().multiply(rot(bend*.689,0,0))
+    const back=Z.clone().applyQuaternion(cushion).lerp(dir,.72).normalize()
+    w=point.clone().addScaledVector(back,-reach)
+    e=hinge(a,w,upper,lower,pole)
+    return {handle,e,w,palmQ,swordQ,knuckle:cushion}
+   }
+   if(off){
+    // The boss of a centre-grip shield sits over the knuckles. Derive support
+    // from the elbow, then let the shield turn only within the hand's range.
+    const reach=.081*F
+    const retract=T.MathUtils.smoothstep(syaw,-.12,.84)
+    pole=V(.741-.962*retract,-1.16,-.882-.922*retract)
+    e=hinge(a,handle,upper,lower+reach,pole)
+    const fore=diff(handle,e).normalize()
+    w=handle.clone().addScaledVector(fore,-reach)
+    const normal=Z.clone().applyQuaternion(defQ)
+    const angle=normal.angleTo(fore)
+    const faceQ=Q().slerp(align(normal,fore),1-.41/Math.sqrt(angle*angle+.41**2)).multiply(defQ)
+    const gripAxis=Y.clone().applyQuaternion(faceQ)
+    palmQ=frame(gripAxis,fore)
+    return {handle,e,w,palmQ,faceQ}
+   }
+   if(arch){
+    const lift=archery.phase.raise
+    pole=s<0?V(-1.59,-.52+.847*lift,.26-1.27*lift):V(.886,-.64,-.137)
+   }
    e=hinge(a,handle,upper,lower+.084,pole.clone())
    for(let i=0;i<4;i++){
     let forward=diff(handle,e).normalize()
     let projected=forward.clone().projectOnPlane(up).normalize()
-    if(arch&&s<0)projected=Z.clone().lerp(projected,.61)
-    if(off&&s>0)projected.lerp(Z.clone().applyQuaternion(defQ),.39)
+ 
     palmQ=s<0&&!arch?rightTurn:frame(up,projected)
+    if(arch&&s<0)palmQ=align(Z,forward).multiply(rot(0,0,.09*archery.phase.raise))
     w=move(V(s*.013,0,-.076*F),palmQ,handle)
     e=hinge(a,w,upper,lower,pole.clone())
    }
@@ -426,10 +484,19 @@ export function pose(actor,equipment,st,t,action,u){
     }
    }
   }
+  if(sw){
+   const shoulder=j('upperarm01.R'),elbow=j('lowerarm01.R')
+   const result=solveGrip(-1,torso(shoulder),shoulder.distanceTo(elbow),elbow.distanceTo(j('wrist.R')))
+   toolQ=result.swordQ;axis=Y.clone().applyQuaternion(toolQ)
+  }
   if(arch)equipment.bow.update(archery)
   else {
   at(find(sc?'W2':'W1'),toolQ,center,V(),.25)
-  if(off)at(equipment.shield,defQ,defPos)
+  if(off){
+    const sh=j('upperarm01.L'),el=j('lowerarm01.L')
+    const q=solveGrip(1,torso(sh),sh.distanceTo(el),el.distanceTo(j('wrist.L'))).faceQ
+    at(equipment.shield,q,defPos)
+  }
   trail.tip=center.clone().addScaledVector(axis,sc?.878:.826)
   trail.base=center.clone().addScaledVector(axis,sc?.408:.168)
   }
@@ -438,15 +505,13 @@ export function pose(actor,equipment,st,t,action,u){
  for(let s of [-1,1]){
   const side=s<0?'.R':'.L',p=k=>j(k+side)
   const H=p('upperleg01'),K=p('lowerleg01'),A=p('foot'),hipJ=hipRest(H)
-  const [stepZ,lift,sideShift]=anim.foot(s),angle=s*.208+coil*.06+(s>0?.91:-.51)*sideShift
-  const pad=V(((s<0?-.165:.152)*fit.stance+sideShift)*F,.001+lift*F,s*.09-.022+stepZ*F)
-  let ankle=pad.clone().add(V(0,cat?.198*F:A.y+(st.boots?.018:0),cat?-.078*F:0))
+  const {pad,ankle,angle}=supports.get(s)
   const thighLength=H.distanceTo(K),calfLength=K.distanceTo(A)*fit.lowerLeg
   const len=hipJ.distanceTo(ankle)
   if(len>thighLength+calfLength-.005){
    const d=ankle.clone().sub(hipJ);ankle.y=hipJ.y-Math.sqrt(Math.max(.001,(thighLength+calfLength-.005)**2-d.x*d.x-d.z*d.z))
   }
-  const knee=hinge(hipJ,ankle,thighLength,calfLength,V(s*(cat?.34:.205)+coil*.085,0,1))
+  const knee=hinge(hipJ,ankle,thighLength,calfLength,V(s*(s<0?.455:.239)+coil*.072,0,1))
   const thighQ=align(diff(K,H),diff(knee,hipJ)),lowerQ=align(diff(A,K),diff(ankle,knee))
   atBone('thigh'+side,H,hipJ,thighQ)
   at(bones['calf'+side],lowerQ,knee,K,1,fit.lowerLeg,1)
@@ -463,14 +528,15 @@ export function pose(actor,equipment,st,t,action,u){
   let shoulder=p('upperarm01'),el=p('lowerarm01'),wr=p('wrist')
   let upper=el.distanceTo(shoulder),lower=el.distanceTo(wr)
   const armed=arch||sc||sw&&(s<0||off)
-  let a=torso(shoulder),e,w,handQ,handle,palmQ
+  let a=torso(shoulder),e,w,handQ,handle,palmQ,knuckle
   if(armed){
-   ;({handle,e,w,palmQ}=solveGrip(s,a,upper,lower))
+   ;({handle,e,w,palmQ,knuckle}=solveGrip(s,a,upper,lower))
    grips.push(handle)
    let glove=find(s<0?'G1':'G2')
    at(glove,palmQ,handle,V(),s<0?.245*F:-.245*F,.245*F,.245*F)
+   if(glove.visible&&glove.userData.sleeve)glove.userData.sleeve(w,palmQ,handle,glove.scale)
    let from=palm(diff(p('finger3-1'),wr),diff(p('finger2-1'),p('finger5-1')))
-   handQ=palmQ.clone().multiply(from.invert())
+   handQ=(knuckle||palmQ).clone().multiply(from.invert())
   }else{
    let open=st.shoulder?.117:.082
    const ready=sw?.454*wind+.546*(anim.guard||0):wind
@@ -489,6 +555,7 @@ export function pose(actor,equipment,st,t,action,u){
    palmQ=palm(dir,V(.26*s,.81*ready,1-ready))
    handQ=palmQ.clone().multiply(rest.invert())
   }
+  arms.push({a,e,w,handle,palmQ:knuckle||palmQ,grip:palmQ})
   at(sleeve,align(Y,diff(e,a)),a,V(),.233*F,a.distanceTo(e)/1.21,.231*F)
   let uq=align(diff(el,shoulder),diff(e,a)),fq=align(diff(wr,el),diff(w,e))
   atBone('arm'+side,shoulder,a,uq);atBone('fore'+side,el,e,fq);atBone('hand'+side,wr,w,handQ)
@@ -498,14 +565,17 @@ export function pose(actor,equipment,st,t,action,u){
     const key='finger'+i+'-'+k+side,origin=j(key),bone=diff(j(key,1),origin)
     if(k===1){
      joint=move(diff(origin,wr),handQ,w)
-     if(armed&&i>1)joint=move(V(s*.025,(3.48-i)*.020,.012),palmQ,handle)
+     if(armed&&i>1)joint=move(V(s*.025,arch&&s<0?[.017,-.012,-.032,-.048][i-2]:(3.48-i)*.020,arch&&s<0?-.004:.009),palmQ,handle)
     }
     if(armed){
      const targets=i>1?[[s*.006,0,.033],[-s*.026,0,.014],[-s*.021,0,-.018]]:[[0,.045,-.024],[-s*.03,.032,-.016],[-s*.033,.004,.002]]
      let target=V(...targets[k-1]);if(i>1)target.y=(3.48-i)*.020
      if(arch&&s<0&&i>1){
-      let opening=archery.phase.recoil
-      target.z+=opening*.031*k;target.x+=opening*s*.024
+      // Split-finger hook: one finger above the nock and two below.
+      const opening=archery.phase.recoil,pinky=i===5
+      target.x=[-.004,.011,.003][k-1]-.011*opening*k
+      target.y=[.017,-.012,-.032,-.048][i-2]
+      target.z=[.021,.012,-.009][k-1]+.022*opening*k-(pinky?.013:0)
      }
      desired=move(target,palmQ,handle)
     }else{
@@ -537,5 +607,5 @@ export function pose(actor,equipment,st,t,action,u){
   for(let id of ['K3_Mantle_','M05_Mantle_'])at(find(id+s),mantle,pivot,V(s*.904,5.892,0),.25*width,F*.25,depth*.25)
  }
  equipment.items.apply(st,fit,actor)
- return {fabric:{lag,wind,pulse},head:hPos,archery,center,grips,feet,trail,sh:off?defPos:null,hand:j('wrist.R').clone().applyQuaternion(bones['hand.R'].quaternion).add(bones['hand.R'].position)}
+ return {arms,fabric:{lag,wind,pulse},head:hPos,archery,center,grips,feet,trail,sh:off?defPos:null,hand:j('wrist.R').clone().applyQuaternion(bones['hand.R'].quaternion).add(bones['hand.R'].position)}
 }

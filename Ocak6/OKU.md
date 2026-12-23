@@ -1,20 +1,24 @@
-# Kül Geçidi V • Ayazkan
+# Kül Geçidi VI • Ayazkan
 
 HTML tek başına çalışır. Bütün yerleşik modeller, animasyonlar, kod ve dokular dosyanın içindedir. WebGL 2 destekli, donanım hızlandırması açık güncel bir masaüstü tarayıcısı önerilir. Yerel HTML dosyalarının kapalı olduğu ortamlarda dosyayı bir HTTP sunucusundan da açabilirsiniz.
 
 ## İlk tur
 
-Açılışta Ayazkan görünür. **1** ile kükremeyi, **4** ile ısırmayı izleyin. **5** veya sağ üstteki **Düello** ile meydandaki dövüşü başlatın. **Boşluk** ile durdurup zaman çubuğunu sürükleyin. Hareket sırasında fareyle sahneyi çevirdiğinizde kamera kontrolü size geçer. **5** ile sekansı bitirip **Meydan** görünümüne dönebilirsiniz.
+Açılışta Karan kılıç ve kalkanla bekler. **1** ile çapraz kesişi, ters kesişi ve tepeden bitirişi izleyin. **2** ile art arda iki darbeyi karşılayın. **4** ile kalkanı ileri sürüp kılıçla karşılık verin. **5** veya **Düello** ile meydandaki dövüşü başlatın. **Boşluk** ile durdurup zaman çubuğunu sürükleyin. Hareket sırasında fareyle sahneyi çevirdiğinizde kamera kontrolü size geçer. **5** ile sekansı bitirip **Meydan** görünümüne dönebilirsiniz.
 
 **Meydan** kahramanı, Ayazkan adlı ejderhayı ve Gırıh adlı goblini birlikte gösterir. Soldaki **Ejderha**, **Kanat açıklığı** ve **Goblin** düğmeleriyle yaratıkların ayrı kameralarına geçebilirsiniz. Canavar seçiliyken 1–4 tuşlarının işlevi değişir. Ejderha kükreyip ısırabilir, goblin pala savurabilir. Meydan'a dönünce karakterinizin ekipmanları korunur.
 
-**Kılıç** ile **Kızıl alev** açık gelir. Ateşin rengi çevredeki yüzeylere yansır. Alevleri kapatıp **Tutuş** kamerasından deri bilekliği inceleyebilirsiniz. Kolluk dirsek ile bilek arasındaki gerçek mesafeden ölçeklenir. Bileklik elin dönüşünün bir kısmını izler. Vaşra'nın botu diz, yüksek topuk ve ayağın ön kısmına ayrı ağırlıklarla bağlıdır.
+**Kılıç** ile **Kızıl alev** açık gelir. Ateşin rengi çevredeki yüzeylere yansır. Alevleri kapatıp **Tutuş** seçeneğiyle sağ eli inceleyebilirsiniz. Aynı düğme **Kalkan tutuşu** adını alır. Tekrar seçtiğinizde kamera sol elin kalkanın arkasındaki sapı kavrayışına geçer. **Kılıç tutuşu** ile sağ ele dönebilirsiniz. Kolluk dirsek ile bilek arasındaki gerçek mesafeden ölçeklenir. Bileklik elin dönüşünün bir kısmını izler. Vaşra'nın botu diz, yüksek topuk ve ayağın ön kısmına ayrı ağırlıklarla bağlıdır.
 
 **Yay** seçildiğinde sol eldeki kalkan çıkar. Meydan'da **Hedef** düğmesine basarak yaratık değiştirin. Atış öncesi kiriş gerilir, yay kolları esner. Ok bırakıldığı andan itibaren elden bağımsız uçar. **Tam boy** kamerasında atıcının yandan görünüşünü, **Silah** kamerasında yayı inceleyebilirsiniz. **Yüz**, **Zırh** ve **Tutuş** kameralarından bir saldırı başlatmak tam boy görünümüne döndürür.
 
 Telefonda sağ üstteki **Teçhizat** menüsünü açın. Görüntü takılıyorsa panelin altındaki **Görüntü · Yüksek** düğmesine basıp **Akıcı** seçeneğine geçin. Bu ayar gölgeleri kapatır, çizim çözünürlüğünü, kıl ve küçük taş sayısını düşürür. Ölçülen animasyon pozları cihazınızın kare hızı garantisi vermez.
 
 ## Bu sürümde neyi kontrol edebilirsiniz?
+
+- **İnsan** ve **Yay** seçin. Sağ dirseği üstten ve yandan izleyin. Kirişe giden el göğüslüğün önünden geçer. **2** ile nişan alırken ok yanağa yaklaşır. **½ hız** ile bırakış sonrasında kiriş ve elin farklı yönlere gidişini inceleyin.
+- **Kılıç** seçiliyken **1** ve **4** hareketlerinde arka ayağın itişini, kalça ve omuzların dönüşünü, kılıcın takip ettiği yayı karşılaştırın. **2** sırasında kalkan baş ve göğse doğru çekilir. Kalkanın baktığı yön, sol ön kolun açısına göre sınırlandırılır.
+- **İnsan** seçiliyken iki saç stilini değiştirin. Aynı anda tek saç modeli gösterilir. Miğfer açıkken ikisi de gizlenir.
 
 - Vaşra için **Tümünü çıkar** ve **Yüz** seçeneklerini kullanıp kamerayı profilden enseye çevirin. Baş, ense ve boğaz tek yüzeydir. Ense omuzları, çene başın hareketini izler. İçliğin yakası boynu çevreler.
 - İnsanlarda aynı açıyı iki beden ve iki saç tipiyle karşılaştırın. Demir’de sakalın kökleri yüz yüzeyindeki üçgenlere dağıtıldı.
@@ -32,7 +36,7 @@ Kılıç sağ elde, Siper kalkanı sol eldedir. Kılıcı seçmek kalkanı da ta
 
 | Tuş veya kontrol | Hareket |
 | --- | --- |
-| 1 | Kılıçla çapraz kesiş, dönüş ve saplama. Orakla iki elli biçme serisi. Yayla tek atış |
+| 1 | Kılıçla çapraz kesiş, ters kesiş ve tepeden bitiriş. Orakla iki elli biçme serisi. Yayla tek atış |
 | 2 | Yüksek gard, iki darbe tepkisi ve toparlanma. Yayla uzun nişan ve atış |
 | 3 | Ağırlık aktararak geriye adım ve dönüş |
 | 4 | Kalkan darbesi ve kılıçla karşı vuruş. Kalkan yoksa silaha uygun karşı saldırı. Yayla çift atış |
@@ -83,6 +87,7 @@ node motion-test.mjs
 node flight-test.mjs
 node duel-test.mjs
 node beast-test.mjs
+node contact-test.mjs
 node build.mjs
 node onizle.mjs
 ```
@@ -91,9 +96,11 @@ HTML üst dizinde oluşturulur. Son komut bu dosyayı yalnızca yerel bilgisayar
 
 Kiriş ve yay hareketlerini `archery.js`, okun uçuşunu `flight.js`, alevleri `flame.js`, sahneyi `vale.js`, yaratıkların anatomisi ve hareketlerini `beasts.js`, karşılaşmayı `encounter.js` yönetir. `node bow.mjs` örnek Karayel yayını üretir. `wild.bin` ve `rock.bin` hazırdır. Bunları yeniden üretmek için yukarıdaki Python bağımlılıklarıyla `python sculpt4.py` ve `python terrain.py` çalıştırın.
 
-`tide.js` ejderhanın üç boyutlu parçalarını ve eklemlerini, `score.js` düello geçişlerini, `groom.js` içlik yakasını ve insan kıl geometrisini, `cloth.js` pelerinin rüzgâr ve dönüşlere verdiği tepkiyi, `optics.js` kamera efektlerini yönetir.
+`tide.js` ejderhanın üç boyutlu parçalarını ve eklemlerini, `score.js` düello geçişlerini, `groom.js` içlik yakasını ve sakalı, `cloth.js` pelerinin rüzgâr ve dönüşlere verdiği tepkiyi, `optics.js` kamera efektlerini yönetir.
 
 ## Doğrulama
+
+`contact-test.mjs` 10.096 bilek örneğinde avuç ekseni ile ön kol arasındaki açıyı, kol kemiklerinin boyunu, ayağın yere göre yüksekliğini ve kalkanın yönünü sınar. Okçunun bekleme pozunda sağ dirseğin gövde merkezine yanal uzaklığını da ölçer. Ayrı 16 denemede saç ve miğfer görünürlüğünü kontrol eder. Bu ölçümler, eklemlerin hareket sınırlarını ve giysi temaslarını yaklaşık olarak denetler.
 
 `test.mjs` iki ırk, iki beden, iki set, dört elde taşıma seçeneği, beş hareket durumu ve her biri için 61 örnek kontrol eder. Toplam 9.760 pozda kemiklerin sayısal geçerliliği, el ve sap merkezleri, bilek ve önkol birleşimi ölçülür. Ayrıca kılıç hattından alınan örneklerin yaklaşık kalkan hacmine girip girmediği denetlenir. Bu kontroller tüm üçgenler için fiziksel çarpışma garantisi vermez.
 
