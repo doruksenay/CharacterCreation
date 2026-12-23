@@ -190,13 +190,13 @@ async function init(){
  const streak=new T.Mesh(trailGeometry,new T.MeshBasicMaterial({color:0xb7e8e9,vertexColors:true,blending:T.AdditiveBlending,transparent:true,depthWrite:false,opacity:.118,side:T.DoubleSide}))
  streak.frustumCulled=false;hero.add(streak)
  function motionFX(u,clock){
-  const hits=hitTimes[action],hit=clock.active?clock.row.some(e=>Math.abs(e.at-clock.t)<.144):hits.some(x=>Math.abs(x-u)<.083)
-  if(![1,4].includes(action)||!points.trail.tip||!hit||![0,5].includes(idx)||action===4&&u<.5&&state.weapon===1){history.length=0;streak.visible=false;return}
+  const hits=hitTimes[action]||[],hit=clock.active?clock.row.some(e=>Math.abs(e.at-clock.t)<.144):hits.some(x=>Math.abs(x-u)<.083)
+  if(![1,4,6].includes(action)||!points.trail.tip||!hit||![0,5].includes(idx)||action===4&&u<.5&&state.weapon===1){history.length=0;streak.visible=false;return}
   if(history.length&&history[0].u>u)history.length=0
   if(!history.length||history[0].u!==u)history.unshift({...points.trail,t,u})
   while(history.length>1&&(t-history.at(-1).t>.107||history.length>16))history.pop()
   const burning=state.weapon===1&&state.fire
-  streak.material.color.set(clock.row[0]?.heavy?0xffd4a1:burning?0xff3b0b:0xb7e8e9);streak.material.opacity=burning?.36:clock.row[0]?.heavy?.27:.137
+  streak.material.color.set(clock.row[0]?.heavy||clock.haul?0xffd4a1:burning?0xff3b0b:0xb7e8e9);streak.material.opacity=burning?.36:clock.haul?.313:clock.row[0]?.heavy?.27:.137
   history.forEach((p,i)=>{
    const a=p.base.clone().lerp(p.tip,.186+i/history.length*.493)
    const fade=(1-i/Math.max(1,history.length-1))**1.26
@@ -210,8 +210,17 @@ async function init(){
  let clean=false,idx=5,t=0,action=0,u=0,paused=false,spin=false,last=0,job=0,points
  const active=()=>actors[state.sex],mobile=()=>innerWidth<861||innerHeight<551
  const audio=sound(),reduce=matchMedia('(prefers-reduced-motion: reduce)')
- let clock
+ let clock,hookUI
  function render(){
+  const current=action===6?1:queued===6?2:0
+  if(hookUI!==current){
+   hookUI=current
+   toggle($('haul'),action===6)
+   $('haul').classList.toggle('queued',queued===6)
+   $('haul').textContent=queued===6?'6 · Sırada':'6 · Kancayla çek'
+   $('source').hidden=state.weapon!==0||!state.heavy||duel!==null||action===6
+   showPull()
+  }
   clock=impactClock(state,idx,duel===null?action:5,duel??u)
   const chain=state.chain=duel===null?null:score(state.weapon,clock.poseU)
   landing(clock)
@@ -260,6 +269,7 @@ async function init(){
   }
   if(action===1&&!chain&&state.weapon===0&&state.heavy&&idx<6)$('phase').textContent=poseU<.181?'Yüklenme':poseU<.339?(state.capture&&state.pull&&poseU>.241?'Geri çekiş':'Kaldırış'):poseU<.454?'İndiriş':poseU<.635?'Takip':'Garda dönüş'
   if(event&&clock.age<event.hold+.057)$('phase').textContent=event.kind==='shield'?'Kalkan darbesi':'Temas'
+  if(action===6)$('phase').textContent=u<.25?'Yüklenme':u<.342?'Yan kesiş':u<.465?'Saplama':u<.587?'Çekiş':u<.71?'Kurtarış':'Garda dönüş'
   if(idx===1&&!manualLens){
    // Keep the inspection lens at the same offset as the head lowers into a strike.
    const focus=points.head.clone().add(state.race?V(.02,.064,.087):!state.sex&&state.scan?V(0,.021,.083):V(0,.02,.032))
@@ -273,19 +283,31 @@ async function init(){
   }
   // Push towards the planted stance. Offset the camera only for this
   // render, leaving the orbit target and manual framing untouched.
-  const drive=idx===5&&duel===null&&action===1&&state.heavy&&state.weapon===0&&!reduce.matches&&!manualLens?
+  const hauling=idx===5&&action===6&&!reduce.matches&&!manualLens
+  const drive=hauling?T.MathUtils.smoothstep(u,.04,.352)*(1-T.MathUtils.smoothstep(u,.694,.997)):idx===5&&duel===null&&action===1&&state.heavy&&state.weapon===0&&!reduce.matches&&!manualLens?
    T.MathUtils.smoothstep(u,.34,.446)*(1-T.MathUtils.smoothstep(u,.6,.923)):0
   const zoom=idx===0&&action&&state.weapon!==2?Math.min(T.MathUtils.smoothstep(u,0,.17),1-T.MathUtils.smoothstep(u,.84,1)):0
   if(drive>0){
-   c.zoom=1+.126*drive;c.updateProjectionMatrix()
+   c.zoom=1+(hauling?.266:.126)*drive;c.updateProjectionMatrix()
   }else if(zoom>0){
    c.zoom=1-zoom*((state.weapon===1?action===2?-.044:action===3?.019:.102:state.weapon===3?.027:.082));c.updateProjectionMatrix()
   }else if(c.zoom!==1){c.zoom=1;c.updateProjectionMatrix()}
   c.updateMatrixWorld()
   const lensAt=idx===1&&state.scan&&!state.sex&&!state.helm&&!state.race?points.head.clone().add(V(0,.034,.095)):idx===6?dragon.skull.localToWorld(V(-.244,.053,.713)):null
-  if(drive>0||event&&clock.age<.206&&!reduce.matches){
+  if(drive>0||event&&(clock.age<.206||clock.haul&&clock.shock)&&!reduce.matches){
    const pos=c.position.clone(),rot=c.quaternion.clone(),a=(clock.shock||0)*(clock.power?1.29:1)
-   c.translateX(.029*a+.091*drive);c.translateY((.027+.007*(clock.lift||0))*a-.258*drive);c.translateZ(-.064*a)
+   if(hauling){
+    const pull=T.MathUtils.smoothstep(u,.472,.641)
+    // Orbit around both fighters without altering OrbitControls.
+    const S=T.MathUtils.smoothstep,bend=S(u,.006,.26)*(1-S(u,.282,.613))
+    const target=ctrl.target.clone().add(V(-.239*pull*drive,-(.321+.085*pull)*drive,-.173*bend))
+    const v=new T.Spherical().setFromVector3(pos.clone().sub(ctrl.target))
+    v.theta-=(.281+.125*pull)*drive
+    v.phi-=.203*drive+.408*bend
+    c.position.setFromSpherical(v).add(target);c.lookAt(target)
+    c.translateX(.036*a);c.translateY(.018*a)
+   }else{c.translateX(.029*a+.091*drive);c.translateY((.027+.007*(clock.lift||0))*a-.258*drive)}
+   c.translateZ(-.064*a)
    c.rotateZ(.006*a*(clock.side||0)-.017*drive);c.updateMatrixWorld()
    capture(scene,c,ctrl,idx,fast,lensAt)
    c.position.copy(pos);c.quaternion.copy(rot);c.updateMatrixWorld()
@@ -297,8 +319,8 @@ async function init(){
    if(slow)dt*=.5
    // If a low frame rate would skip the whole contact interval, present
    // the impact once. Do not replay sound on pause or manual seek.
-   if(clock?.row[0]?.heavy&&action===1&&duel===null&&state.heavy&&state.weapon===0){
-    const hit=clock.row[0],now=u*timeOf(state,1)
+   if((action===6&&clock?.haul)||(clock?.row[0]?.heavy&&action===1&&duel===null&&state.heavy&&state.weapon===0)){
+    const hit=clock.row[0],now=u*timeOf(state,action)
     if(now<hit.at&&now+dt>hit.at+hit.hold*.8)dt=hit.at+.019-now
    }
    t+=dt
@@ -323,14 +345,20 @@ async function init(){
  function toggle(el,on){el.classList.toggle('on',!!on);el.setAttribute('aria-pressed',!!on)}
  const pullLevels=[['oldPull',0],['halfPull',.5],['fullPull',1]]
  function showPull(){
-  $('pullBar').hidden=idx>5||idx===4||duel!==null||state.weapon!==0||!state.heavy||!state.capture
+  $('pullBar').hidden=action===6||idx>5||idx===4||duel!==null||state.weapon!==0||!state.heavy||!state.capture
   for(const [id,value] of pullLevels)toggle($(id),value===state.pull)
  }
  function apply(){
+  if(idx!==5||state.weapon!==0){
+   if(action===6){action=0;u=0;pick('battle',-1)}
+   if(chosen===6)chosen=1
+   if(queued===6)queued=0
+  }
+  $('haul').hidden=state.weapon!==0||duel!==null||idx>5||idx===4
   showPull()
   $('strike').hidden=idx>5||state.weapon===3||idx===4
   const motionButton=$('source'),faceButton=$('scan')
-  motionButton.hidden=state.weapon!==0||!state.heavy||duel!==null
+  motionButton.hidden=action===6||state.weapon!==0||!state.heavy||duel!==null
   motionButton.textContent=state.capture?'Mocap':'Anahtar poz'
   toggle(motionButton,state.capture)
   faceButton.hidden=!!(state.sex||state.race)
@@ -465,6 +493,7 @@ async function init(){
  r.domElement.onpointerdown=()=>{$('rack').classList.remove('open');$('drawer').textContent='Teçhizat'}
  function endDuel(){
   duel=null;state.chain=null;u=action=queued=0;history.length=0
+  $('haul').hidden=state.weapon!==0||idx>5||idx===4
   showPull();$('source').hidden=state.weapon!==0||!state.heavy
   toggle($('duel'),false);$('duel').lastChild.textContent=' Düello'
   pick('battle',-1)
@@ -482,10 +511,16 @@ async function init(){
  const play=i=>{
   audio.wake()
   if(duel!==null){endDuel();frame(5)}
+  if(i===6&&idx!==5)frame(5)
   if(idx>0&&idx<5)frame(0)
   if(mobile()){$('rack').classList.remove('open');$('drawer').textContent='Teçhizat'}
   if(!paused&&action&&u>.035&&u<.96){queued=i;buttons('battle').forEach((b,j)=>b.classList.toggle('queued',j===i-1));return}
   chosen=action=i;queued=0;u=0;pick('battle',i-1);pause(false)
+ }
+ $('haul').onclick=()=>{
+  if(state.weapon!==0||idx>5||duel!==null)return
+  if(!state.heavy){state.heavy=true;apply()}
+  play(6)
  }
  for(const [value,[text]] of Object.entries(slots))$('kind').append(new Option(text,value))
  const stack=equipment.items
@@ -552,7 +587,7 @@ async function init(){
  $('loop').onclick=()=>{toggle($('loop'),looping=!looping);if(looping&&!action)play(chosen)}
  $('time').oninput=e=>{if(idx===4)frame(0);pause(true);if(duel!==null){duel=+e.target.value/1000;schedule();return}action=chosen;pick('battle',action-1);u=+e.target.value/1000;queued=0;schedule()}
  buttons('battle').forEach((b,i)=>b.onclick=()=>play(i+1))
- window.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;if(e.code==='KeyP')peak();if(e.code==='KeyG')$(state.pull?'oldPull':'fullPull').click();if(e.code==='KeyC')$('source').click();if(e.code==='KeyB')$('scan').click();if(e.code==='KeyV')$('take').click();if(e.code==='KeyM')$('audio').click();if(e.key==='5')startDuel();if(e.code==='KeyQ')$('quality').click();if(['1','2','3','4'].includes(e.key))play(+e.key);if(e.code==='Space'){e.preventDefault();pause(!paused)}})
+ window.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;if(e.code==='KeyP')peak();if(e.code==='KeyG')$(state.pull?'oldPull':'fullPull').click();if(e.code==='KeyC')$('source').click();if(e.code==='KeyB')$('scan').click();if(e.code==='KeyV')$('take').click();if(e.code==='KeyM')$('audio').click();if(e.key==='5')startDuel();if(e.key==='6')$('haul').click();if(e.code==='KeyQ')$('quality').click();if(['1','2','3','4'].includes(e.key))play(+e.key);if(e.code==='Space'){e.preventDefault();pause(!paused)}})
  $('reset').onclick=()=>{endDuel();state=initial();queued=0;chosen=1;looping=slow=false;toggle($('loop'),false);toggle($('slow'),false);for(const k of Array.from(stack.entries.keys()))stack.clear(k);list();t=u=action=0;pick('battle',-1);rotate(false);pause(false);frame(5)}
  const changeMode=()=>{
   clean=!clean

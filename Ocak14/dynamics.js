@@ -1,3 +1,5 @@
+import {lateral} from './combat.js'
+import {catchAt,hookTime} from './hook.js'
 import live from './live.json' with {type:'json'}
 import heavy from './heavy.json' with {type:'json'}
 import tracks from './tracks.json' with {type:'json'}
@@ -58,6 +60,16 @@ export function impactClock(st,idx,clip,u){
  const power=st.heavy&&st.weapon===0&&clip===1
  const key=contactKey(st,clip)+(power?'H':''),list=power?(st.capture?recorded:forceful)[key]:prepared[key],len=clip===5?duration(st.weapon):timeOf(st,clip)
  const off={poseU:u,active:false,event:null,t:u*len,row:[],key}
+ if(clip===6&&st.weapon===0&&idx===5){
+  const event={j:0,at:catchAt*hookTime,hold:.07,kind:'hook',haul:true,
+    ...lateral,J:impulse(lateral.speed*.8,mass.hook)}
+  const age=off.t-event.at
+  const ret={...off,active:true,row:[event],haul:true}
+  if(age<0)return ret
+  const kick=x=>x<=0?0:Math.exp(-x*20)*Math.sin(87*x)
+  return {...ret,event,age,body:0,arms:0,head:0,power:true,side:.98,lift:-.12,
+   shock:1.19*kick(age)-.78*kick(off.t-.605*hookTime)}
+ }
  if(st.classic||!(idx===5||idx===0)||!list)return off
  const row=list.filter(e=>e.kind!=='shield'||st.shield)
  const t=u*len,field=idx===5,poseU=retime(t,row,field)/len

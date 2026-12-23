@@ -395,7 +395,7 @@ export function pose(actor,equipment,st,t,action,u){
  const neck=j('neck01'),nPos=torso(neck),nq=rot((cat?.245:.001)+lean*.4,.04+coil*.34,-.024+.017*shift)
  const head=j('head'),hPos=move(diff(head,neck),nq,nPos)
  if(cat)hPos.add(V(0,-.023,-.015).applyQuaternion(cq))
- let look=rot((cat?.043:.061)+.014*Math.sin(t*.94)+.019*actionLevel+.044*pulse,-.097+.047*Math.sin(t*.64)+coil*.142+.097*actionLevel+(anim.hipLead||0)*.737,.023+.019*shift+tilt*.43)
+ let look=rot((cat?.043:!female&&st.scan?.002:.061)+.014*Math.sin(t*.94)+.019*actionLevel+.044*pulse,-.097+.047*Math.sin(t*.64)+coil*.142+.097*actionLevel+(anim.hipLead||0)*.737,.023+.019*shift+tilt*.43)
  if(anim.neckAim)look.slerp(rot(...anim.neckAim),anim.neckBlend)
  atBone('neck',neck,nPos,nq);atBone('head',head,hPos,look);at(face,look,hPos,head)
  if(female&&!cat&&!st.helm){
@@ -480,6 +480,7 @@ export function pose(actor,equipment,st,t,action,u){
  if(anim.shaft||anim.ready){
   const [x,y,z,angle,cant,roll]=anim.shaft||anim.ready
   const overheadCenter=chestCenter.clone().add(V(x*F,y*F,z*F).applyQuaternion(cq))
+  if(anim.hook)overheadCenter.lerp(V(...anim.hook),anim.hookBlend)
   if(anim.palm){
    const target=hip.clone().addScaledVector(V(...anim.palm),F)
    if(anim.arc){
@@ -514,6 +515,7 @@ export function pose(actor,equipment,st,t,action,u){
   // humerus through the rigid breastplate during a cross-body reach.
   const shift=V(s*(st.chest?.05:.027),.071*raised,sc?.052:arch?.037:.026).multiplyScalar(F)
   if(anim.lift)shift.addScaledVector(V(0,.021,-.081),F*anim.lift)
+  if(anim.protract&&s<0)shift.z+=.06*anim.protract
   return a.add(shift.applyQuaternion(cq))
  }
  // Rotate on the two-link elbow circle. This keeps both bone lengths exact
@@ -584,6 +586,13 @@ export function pose(actor,equipment,st,t,action,u){
     let forward=diff(handle,e).normalize()
     if(sc)forward.addScaledVector(Z.clone().applyQuaternion(cq),.388+.62*raised)
     let projected=forward.clone().projectOnPlane(up).normalize()
+    if(s<0&&anim.rearPalm){
+     // At full reach the forearm can become parallel to the shaft. Use a
+     // transported palm frame to avoid an unstable turn about the grip.
+     const elevation=anim.shaft[3]
+     const carried=V(0,Math.cos(elevation),-Math.sin(elevation)).applyAxisAngle(up,-anim.twist)
+     projected.lerp(carried,anim.rearPalm).normalize()
+    }
  
     palmQ=frame(up,projected)
     if(arch&&s<0)palmQ=align(Z,forward).multiply(rot(0,0,.09*archery.phase.raise))

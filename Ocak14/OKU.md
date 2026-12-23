@@ -1,6 +1,17 @@
-# Kül Geçidi XIII • Ayazkan
+# Kül Geçidi XIV • Ayazkan
 
 HTML tek başına çalışır. Bütün yerleşik modeller, animasyonlar, kod ve dokular dosyanın içindedir. WebGL 2 destekli, donanım hızlandırması açık güncel bir masaüstü tarayıcısı önerilir. Yerel HTML dosyalarının kapalı olduğu ortamlarda dosyayı bir HTTP sunucusundan da açabilirsiniz.
+
+## XIV sürümünde kanca ve gözler
+
+**Meydan** ekranında orak kuşanılıyken **6** veya **Kancayla çek** hareketi başlatır. Başka bir vuruş oynuyorsa hareket sıraya girer. Bu hareket ağır orak gardını kullanır. **1** ile tepe darbesi, **5** ile önceki düello oynanabilir. **½ hız**, **Tekrar** ve **Boşluk** yeni harekette de çalışır. Durakladığınızda zaman çubuğunu sürükleyerek teması yakından inceleyebilirsiniz. **H** arayüzü gizler ve geri getirir.
+
+- **Yüklenme ve kesiş** · Demir gövdesini sola çevirir ve ön ayağını basarak orağı yandan savurur. Ellerin sap üzerindeki mesafesi 45 cm kalır.
+- **Temas** · 2,60 saniyelik hareketin başlamasından yaklaşık 0,89 saniye sonra bıçak goblinin göğüs kayışındaki metal tokaya takılır. İlk 70 ms boyunca bıçak çok az ilerler. Metal darbesi, kıvılcım ve kısa kamera sarsıntısı bu noktada başlar. Ekrandaki hız, ucun son 26 ms'deki tasarlanmış yolundan hesaplanır. İtki değeri oyun için seçilen etkin kütle ve temas katsayısına dayalı bir tahmindir.
+- **Çekiş** · Göğüsteki bağlama noktası bıçak ucuyla birlikte kahramana doğru yaklaşık 46 cm ilerler. Hareket başladıktan yaklaşık 1,53 saniye sonra kanca kurtulur. Rakip momentumla öne sendeleyip iki adımda dengesini bulur. Bu mesafe başın veya ayakların toplam yolu değildir.
+- **Kapsam** · Yeni hareket anahtar pozlar ve ters kinematikle hazırlanmıştır. Tepe darbesinin hareket yakalama seçeneği ayrı çalışır. Bağlama noktaları yerleşik orakla meydandaki gobline göre ayarlandı. Farklı bıçak geometrili harici modellerde temas kayabilir. Bu hareket genel bir fizik veya çarpışma simülasyonu yapmaz.
+- **Gözler** · Demir'in taranmış yüzünden kırmızı iz kaldırıldı. Göz kapaklarının yüzeyi göz küresinin eğimine göre şekilleniyor. Açıklık, göz kırpma, iris hizası, kapak gölgesi ve yansıma yeniden ayarlandı. **Yüz** görünümünde inceleyebilirsiniz.
+- **Doğrulama** · `node hook-test.mjs` iki ırk ve iki beden için 1.001'er örnekte sap aralığını, bacak ve kol uzunluklarını, bilek dönüşünü, destek ayağını, goblinin eklemlerini ve kancanın kilidini sınar. Geometri kontrolleri her kostüm ve her kamera açısında hiç kesişme olmayacağını garanti etmez.
 
 ## XIII sürümünde saç, sakal ve omuzluk
 
@@ -176,6 +187,7 @@ node bake-impact.mjs --classic
 node bake-impact.mjs
 node bake-impact.mjs --heavy
 node bake-impact.mjs --heavy --capture
+node hook-test.mjs
 node groom-test.mjs
 node windup-test.mjs
 node power-test.mjs

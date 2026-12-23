@@ -1,3 +1,4 @@
+import {hookMotion,incomingHook} from './hook.js'
 import {captured} from './capture.js'
 import {powerMode,overhead} from './overhead.js'
 import {archPhase} from './archery.js'
@@ -20,6 +21,7 @@ function spline(keys,u){
   return start+(b[k]-start)*t2*(3-2*t)+dt*t*(1-t)*((p?tangent(p,a,b):0)*(1-t)-(q?tangent(a,b,q):0)*t)
  })
 }
+export const lateral=incomingHook(spline)
 function key(home,path,u){return spline([[0,...home],...path,[1,...home]],u)}
 // chest yaw, hip drop, pitch, forward and lateral transfer, side bend
 const swordBody=[
@@ -314,6 +316,7 @@ function clipMotion(st,action,u){
 // Blend the authored weapon, shield and balance targets *before* the arm/leg solves.
 // This preserves both grip constraints even during a transition between different clips.
 export function motion(st,action,u){
+ if(action===6&&st.weapon===0&&!st.chain)return hookMotion(st,u,spline)
  if(powerMode(st)&&(action===0||action===1)){
   const ready=overhead(action===0?0:u,spline)
   return st.capture&&action===1?captured(u,ready,spline,st.pull,st.sex):ready

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Kül Geçidi XIII • Ayazkan</title>
+<html lang="tr"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Kül Geçidi XIV • Ayazkan</title>
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <style>
 :root{--gold:#eac18a;--line:#d7bf9554;--paper:#f2ebdc;--fade:#bec2bf;--gap:clamp(18px,3.3vw,70px)}
@@ -202,14 +202,18 @@ body:has(.monstermode) #speed{display:block;position:absolute;right:var(--gap);t
 #pullBar small{font-size:10px;color:#e5c58e;margin-right:5px}
 @media(max-width:860px),(max-height:550px){#pullBar>span,#pullBar button{font-size:10px;padding:4px 6px}}
 @media(max-width:660px){#pullBar:not([hidden]){justify-content:start}}
+#strike #haul{border-color:#e8ad60bb;color:#ffda9d;background:linear-gradient(120deg,#3a2e22ed,#191a1c)}
+#strike #haul.on,#strike #haul:hover{border-color:#ffce88;background:#724426eb;color:white}
+#haul.queued{box-shadow:inset 0 -2px #ffc566}
+@media(max-width:660px){#strike{max-width:calc(100vw - 22px);white-space:normal}#strike button{margin:1px;font-size:10px;padding:5px}}
 </style></head>
 <body>
 <div id="stage"></div><div id="veil"></div>
 <main>
-<div id="strike"><button id="take" title="Önceki animasyonla karşılaştır (V)" class="on" aria-pressed="true">Darbe · Yeni</button><button id="source" title="Hareket yakalama ile X sürümünü karşılaştır (C)" aria-pressed="true">Mocap</button><button id="audio" title="Darbe seslerini aç veya kapat (M)" class="on" aria-pressed="true">Ses açık</button><div id="pullBar" role="group" aria-label="Orak geri çekişi">
+<div id="strike"><button id="take" title="Önceki animasyonla karşılaştır (V)" class="on" aria-pressed="true">Darbe · Yeni</button><button id="source" title="Hareket yakalama ile X sürümünü karşılaştır (C)" aria-pressed="true">Mocap</button><button id="haul" title="Orakla yandan sapla ve kendine çek (6)">6 · Kancayla çek</button><button id="audio" title="Darbe seslerini aç veya kapat (M)" class="on" aria-pressed="true">Ses açık</button><div id="pullBar" role="group" aria-label="Orak geri çekişi">
 <span>Geri çekiş</span><button id="oldPull" title="XI sürümündeki kısa kaldırış (G)">XI</button><button id="halfPull" title="Yarım geri çekiş">Orta</button><button id="fullPull" title="Tam geri çekiş (G)" class="on">Tam</button>
 <button id="peak" title="Hareketi geri çekişin tepesinde durdur (P)"><small>P</small>Tepe pozu</button></div><output id="meter" title="Temas noktasının hızı ve hesaplanan itki"></output></div>
-<header><div class="brand"><svg width="26" height="29" viewBox="0 0 28 32" fill="none" aria-hidden="true"><path stroke="currentColor" stroke-width="1.3" d="M14 1 22 15 14 30 6 15Z M10 9 2 6 6 18 14 30 22 18 26 6 18 9 M14 4V27"/><path fill="currentColor" d="M14 5 18 14 14 19 10 14Z"/></svg>KÜL GEÇİDİ <b>XIII</b></div><h1 id="title">Ayazkan</h1><div id="sub"></div></header>
+<header><div class="brand"><svg width="26" height="29" viewBox="0 0 28 32" fill="none" aria-hidden="true"><path stroke="currentColor" stroke-width="1.3" d="M14 1 22 15 14 30 6 15Z M10 9 2 6 6 18 14 30 22 18 26 6 18 9 M14 4V27"/><path fill="currentColor" d="M14 5 18 14 14 19 10 14Z"/></svg>KÜL GEÇİDİ <b>XIV</b></div><h1 id="title">Ayazkan</h1><div id="sub"></div></header>
 <nav class="tools" id="angles"><label>İncele</label><button>Tam boy</button><button>Yüz</button><button>Zırh</button><button>Tutuş</button><button>Silah</button><label class="mark">Karşılaşma</label><button>Meydan</button><button>Ejderha</button><button>Goblin</button><button>Kanat açıklığı</button></nav>
 <button id="drawer">Teçhizat</button>
 <div class="rack" id="rack">

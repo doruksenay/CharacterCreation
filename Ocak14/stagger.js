@@ -37,11 +37,24 @@ export function support(root,skin,weights,ids){
   idle.rotation.z+=1.07*brace
   idle.rotation.x+=.39*brace-.774*fold
   skirt.position.add(d);skirt.rotation.y+=.182*brace-.217*fold
+  solve(d,[front,rear].map((k,i)=>V((i?1:-1)*.029*k,4*k*(1-k)*(i?.131:.091),-(i?.513:.345)*k)))
+ }
+ function solve(d,steps,skirt=null){
+  if(skirt){
+   // The planted foot limits the pelvis independently of the pinned
+   // chest. Distribute the difference through the weighted waist.
+   for(let pass=0;pass<3;pass++)for(const [i,s] of [-1,1].entries()){
+    const delta=V(-.157*s,.479,-.046).add(d).sub(steps[i])
+    const reach=Math.hypot(.094,.269,.142)+Math.hypot(.063,.21,.096)-.005
+    const excess=delta.length()-reach
+    if(excess>0)d.addScaledVector(delta,-excess/delta.length())
+   }
+   skirt.position.copy(d)
+  }
   for(const [i,s] of [-1,1].entries()){
-   const k=i?rear:front
    const h=V(.137*s,.598,-.02),r=V(.231*s,.329,.122),a=V(.294*s,.119,.026)
    const hip=h.clone().add(d)
-   const foot=a.clone().add(V(s*.029*k,4*k*(1-k)*(i?.131:.091),-(i?.513:.345)*k))
+   const foot=a.clone().add(steps[i])
    const upper=h.distanceTo(r),lower=r.distanceTo(a),axis=foot.clone().sub(hip)
    const len=axis.length();axis.normalize()
    const proj=(upper*upper-lower*lower+len*len)/(2*len)
@@ -51,5 +64,5 @@ export function support(root,skin,weights,ids){
    feet[i].position.copy(foot).sub(a)
   }
  }
- return {feet,bones:[...thigh,...shin,...feet],update}
+ return {feet,bones:[...thigh,...shin,...feet],update,solve}
 }

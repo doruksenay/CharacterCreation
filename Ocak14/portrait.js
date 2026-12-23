@@ -8,32 +8,31 @@ const vs='varying vec3 localP;\n'
 const frag=(s)=>{s.vertexShader=vs+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalP=position;')}
 function eyes(parent,blink,gaze){
  for(const sign of [-1,1]){
-  const mat=new T.MeshPhysicalMaterial({color:0xe7c5a1,roughness:.52,clearcoat:.10,clearcoatRoughness:.39})
+  const mat=new T.MeshPhysicalMaterial({color:0xefdacc,roughness:.44,clearcoat:.065,clearcoatRoughness:.29})
   mat.onBeforeCompile=s=>{
    frag(s)
    s.uniforms.gaze=gaze;s.uniforms.closing=blink
    s.uniforms.sideEye={value:sign}
    s.fragmentShader=vs+'uniform float sideEye,closing; uniform vec2 gaze;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    float dx=localP.x*sideEye/.266;
-    if(abs(dx)>1.12||localP.z<0.)discard;
-    float shape=pow(max(0.,1.-dx*dx),.76);
-    float h=localP.y-.024*dx;
-    if(h<-.069*shape-.01||h>(.081-.139*closing)*shape+.01)discard;
-    vec2 d=(localP.xy-vec2(.006*sideEye,.010)-gaze)/.114;
+    // Only the lids cut the aperture. The iris and sclera stay continuous
+    // under them, even in profile and throughout a blink.
+    float dx=(localP.x*sideEye-.05)/.265;
+    if(localP.z<0.||abs(dx)>1.23||abs(localP.y)>.172)discard;
+    vec2 d=(localP.xy-vec2(.031*sideEye,.009)-gaze)/.112;
     float r=length(d),a=atan(d.y,d.x);
     float w=sin(79.*a+4.*sin(57.*a)+6.*r)+sin(a*135.-1.2*r)+.5*sin(27.*a-2.*r);
-    vec3 iris=mix(vec3(.092,.053,.018),vec3(.18,.235,.17),smoothstep(.43,.81,r));
+    vec3 iris=mix(vec3(.092,.053,.018),vec3(.186,.201,.135),smoothstep(.43,.81,r));
     iris*=.79+.17*w;
     iris=mix(vec3(.004,.003,.002),iris,smoothstep(.30,.38,r))*(1.-.91*smoothstep(.74,1.,r));
-    diffuseColor.rgb=mix(iris,diffuseColor.rgb*.55,smoothstep(.96,1.04,r));
-    diffuseColor.rgb*=.77-.6*smoothstep(-.02,.095,localP.y);
+    diffuseColor.rgb=mix(iris,diffuseColor.rgb*.57,smoothstep(.94,1.026,r));
+    diffuseColor.rgb*=.91-.57*smoothstep(-.026,.113,localP.y+.042*dx*dx+.06*closing);
     `).replace('#include <opaque_fragment>',`
-    outgoingLight*=.82-.62*smoothstep(.41,1.,abs(dx));
-    outgoingLight+=vec3(.72,.84,.91)*1.48*exp(-1.1*pow(length((d-vec2(-.28,.184))*vec2(6.8,7.)),2.));
+    outgoingLight*=.805-.635*smoothstep(.33,1.03,abs(dx));
+    outgoingLight+=vec3(.72,.84,.91)*1.1*exp(-1.1*pow(length((d-vec2(-.273,.193))*vec2(6.8,7.)),2.));
     #include <opaque_fragment>`)
   }
-  let o=new T.Mesh(new T.SphereGeometry(.38,52,38),mat)
-  o.position.set(.603*sign,1.55,1.417);parent.add(o)
+  let o=new T.Mesh(new T.SphereGeometry(.418,64,44),mat)
+  o.position.set(.552*sign,1.549,1.44);parent.add(o)
  }
 }
 export async function portrait(actor,raw,images,grain){
@@ -55,6 +54,11 @@ export async function portrait(actor,raw,images,grain){
   x*=1+.104*(1-S(y,.25,1.42))
   const brow=S(z,1.37,1.94)*Math.exp(-(((y-1.975)/.181)**2))*(1-S(Math.abs(x),.23,1.1))
   y-=.082*brow;z+=.068*brow
+  // Blend the scanned lids onto the same curvature as the cornea, with
+  // a small thickness for the rim. No floating black gap at grazing angles.
+  const ex=Math.abs(x)-.552,ey=y-1.549
+  const socket=(1-S(Math.hypot((ex-.05)/.343,ey/.209),.94,1.33))*S(z,1.46,1.69)
+  z+=socket*(1.466+Math.sqrt(Math.max(.006,.418**2-ex**2-ey**2))-z)
   const neck=1-S(y,-1.91,-.73)
   const radial=Math.hypot(x,z+.345)
   const a=1-neck+neck*.985/Math.max(.25,radial)
@@ -88,26 +92,32 @@ export async function portrait(actor,raw,images,grain){
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.013,.0093)*(1.+.26*noise1+.12*noise2),depth*.991);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.026,.014,.009)*(1.+.20*noise1),beard*tuft*.965);
   if(z>1.2){
-   float a=(x-.603)/.266,b=y-1.55-.024*a;
-   float shape=pow(max(0.,1.-a*a),.76);
-   float hi=(.081-.139*blink)*shape,lo=-.069*shape;
+   float a=(x-.602)/.265,b=y-1.549-.014*a;
+   float shape=pow(max(0.,1.-a*a),.78);
+   float lo=-.071*shape*(1.+.21*a);
+   float hi=mix(.073*shape*(1.-.21*a),lo,blink);
    if(abs(a)<1. && b<hi&&b>lo)discard;
-   float ridge=min(abs(b-hi),abs(b-lo));
-   float eye=1.-smoothstep(.94,1.13,abs(a));
-   diffuseColor.rgb*=1.-.68*eye*(1.-smoothstep(.003,.035,ridge));
-   float upperLid=abs(b-hi-.069*shape);
-   diffuseColor.rgb*=1.-.61*eye*(1.-smoothstep(0.,.021,upperLid));
-   diffuseColor.rgb*=1.-.44*eye*(1.-smoothstep(0.,.054,abs(b-lo+.092*shape)));
+   float eye=1.-smoothstep(.85,1.09,abs(a));
+   float lash=(1.-smoothstep(.002,.023,abs(b-hi)))*eye;
+   float lid=abs(b-hi-.058*shape*(1.-blink));
+   diffuseColor.rgb*=1.-.53*lash;
+   diffuseColor.rgb*=1.-.32*eye*(1.-smoothstep(.002,.029,lid));
+   diffuseColor.rgb*=1.-.17*eye*(1.-smoothstep(0.,.024,abs(b-lo)));
    float browArch=abs(y-1.928-.105*a+.087*a*a);
    diffuseColor.rgb*=1.-.39*(1.-smoothstep(.028,.103,browArch+.042*noise2))*(1.-smoothstep(1.11,1.71,abs(a)));
-   diffuseColor.rgb*=1.-.55*exp(-pow(abs((y-1.57)/.292),2.)-a*a*.575);
-   float cleft=abs(p.x+.804-.27*(y-1.49)+.011*noise2);
-   float mark=(1.-smoothstep(.0,.025,cleft))*smoothstep(.865,1.241,y)*(1.-smoothstep(1.953,2.326,y));
-   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.61,.87,.77),mark);
+   diffuseColor.rgb*=1.-.34*exp(-pow(abs((y-1.57)/.292),2.)-a*a*.575);
   }
   `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
     roughnessFactor=clamp(.665-.223*texture2D(spec,vMapUv).r+.152*noise1,.446,.81);`)
   .replace('#include <opaque_fragment>',`
+    if(z>1.5){
+     float a=(x-.602)/.265,b=y-1.549-.014*a;
+     float sh=pow(max(0.,1.-a*a),.78);
+     float rim=mix(.073*sh*(1.-.21*a),-.071*sh*(1.+.21*a),blink);
+     float lid=1.-smoothstep(.72,1.15,length(vec2(a,b*6.5)));
+     outgoingLight=mix(outgoingLight,reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,.95*lid);
+     outgoingLight*=1.-.57*(1.-smoothstep(.001,.023,abs(b-rim)))*(1.-smoothstep(.8,1.04,abs(a)));
+    }
     float cover=max(depth,tuft*beard);
     outgoingLight=mix(outgoingLight,(reflectedLight.directDiffuse*.52+diffuseColor.rgb*.57+reflectedLight.indirectDiffuse*.81),cover);
     outgoingLight+=vec3(.292,.078,.044)*reflectedLight.indirectDiffuse*pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.);
@@ -135,7 +145,7 @@ export async function portrait(actor,raw,images,grain){
   beard.value=st.beard?1:0;whiskers.visible=!!st.beard
   cropped.value=hair.morphTargetInfluences[0]=st.hair?1:0
   for(const o of actor.face.children)if(o!==root)o.visible=false
- },tick(t,action,closing){blink.value=closing;gaze.value.set(.012*Math.sin(1.93*t)+action*.01,.004+.009*Math.sin(1.6*t))}}
+ },tick(t,action,closing){blink.value=closing;gaze.value.set(.004*Math.sin(1.93*t)+action*.006,.002+.003*Math.sin(1.6*t)-action*.011)}}
 }
 // A folded, woven lining underneath the gorget follows the armor slot.
 export function cowl(mount,grain){

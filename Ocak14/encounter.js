@@ -7,7 +7,8 @@ const smooth=(x,a,b)=>T.MathUtils.smoothstep(x,a,b)
 const bump=(x,c,w)=>Math.exp(-(((x-c)/w)**2))
 export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
  const fireLight=new T.PointLight(0x0e7cff,0,4.7,1.56)
- scene.add(fireLight)
+ const nick=new T.PointLight(0xffb960,0,.84,1.81)
+ scene.add(fireLight,nick)
  const ash=new T.BufferGeometry(),xyz=new T.Float32BufferAttribute(new Float32Array(108*3),3)
  ash.setAttribute('position',xyz)
  const spray=new T.Points(ash,new T.PointsMaterial({color:0xff9d43,blending:T.AdditiveBlending,transparent:true,size:.018,depthWrite:false,toneMapped:false}))
@@ -15,7 +16,7 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
  const hit=(v)=>Math.max(0,Math.min(1,v))
  let sceneId=-1
  function place(idx,st,t,act,u,clock=null){
-  const timed=clock?.active,blow=timed&&clock.event
+  const timed=clock?.active,blow=timed&&clock.event,haul=act===6&&idx===5
   const field=idx===5,beast=idx>5,d=idx===6||idx===8,g=idx===7
   const duo=st.chain,melee=!!duo&&st.weapon!==3
   const dx=st.enemy&&st.weapon===3,b=st.weapon===3
@@ -67,18 +68,24 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
    goblin.root.position.set(field?(b?1.282:rest):0,0,field?.041:g&&act===3?-.271*ready:0)
    goblin.root.rotation.y=field?-1.388:0
    const response=timed?(blow?clock.body:0):(!b&&act===2?0:b?hitGob:field?smooth(elapsed,-.018,.054)*(1-smooth(elapsed,.065,.309)):0)
-   goblin.update(t,strike,g&&act===2?bump(u,.386,.103):response,wind,follow,g&&act===3?ready:0,field&&act===2&&!b,blow?clock:null,clock?.row[0]?.heavy?clock.t-clock.row[0].at:null)
+   goblin.update(t,strike,g&&act===2?bump(u,.386,.103):response,wind,follow,g&&act===3?ready:0,field&&act===2&&!b,blow&&!haul?clock:null,!haul&&clock?.row[0]?.heavy?clock.t-clock.row[0].at:null)
   }
+  nick.intensity=0
   spray.visible=field&&elapsed>=0&&elapsed<.232&&act!==3
   const blockTime=field&&!b&&act===2&&(st.weapon===0||st.shield&&st.weapon===1)
     ?(u-(u<.5?.38:.621))*(duo?1.96:2.14):10
   const block=smooth(blockTime,-.241,-.015)*(1-smooth(blockTime,.035,.225))
-  if(spray.visible||block>0)phase.contact=(pose,shield)=>{
+  if(haul||spray.visible||block>0)phase.contact=(pose,shield)=>{
    const age=hit(elapsed/.232)
    const at=pt=>pt.clone().applyQuaternion(hero.quaternion).add(hero.position)
    let center=b?dx?V(.562,3.491,-3.467):V(1.094,1.253,.118):V(.417,1.177,.049)
    const guard=pose.sh&&(act===2||act===4&&u<.46)
-   if(block>0){
+   if(haul){
+    center=goblin.haul(u,at(pose.trail.tip))
+    if(!spray.visible)return
+    nick.position.copy(center).add(V(-.159,.043,.127))
+    nick.intensity=.84*Math.exp(-elapsed*23)
+   }else if(block>0){
     const stop=guard?at(V(-.028,.046,.179).applyQuaternion(shield.quaternion).add(pose.sh)):
       at(pose.grips[0].clone().lerp(pose.grips[1],.56))
     const edge=goblin.block(stop,block,guard)

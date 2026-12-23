@@ -19,13 +19,14 @@ export function gravel(scene){
   o.visible=false;scene.add(o);return o
  })
  const locations=[[-.15,.014,-.104],[.25,.016,.16],[1.236,.012,.32]]
+ const plants=[[-.228,.013,-.116],[.281,.012,.466],[.363,.013,-.093]]
  return clock=>{
-  const e=clock.row.find(k=>k.heavy)
+  const e=clock.row.find(k=>k.heavy||k.haul)
   flecks.visible=!!e
   let count=0
   for(let j=0;j<3;j++){
-   const a=e?clock.t-e.at-[-.117,.113,.218][j]:-1
-   const [x,y,z]=locations[j]
+   const a=e?clock.t-e.at-(e.haul?[-.094,.725,1.05]:[-.117,.113,.218])[j]:-1
+   const [x,y,z]=(e?.haul?plants:locations)[j]
    for(let k=0;k<7;k++){
     const o=puffs[j*7+k]
     o.visible=a>.001&&a<.502

@@ -1,3 +1,4 @@
+import {haulPose} from './hook.js'
 import {support} from './stagger.js'
 import {tide} from './tide.js'
 import * as T from 'three'
@@ -297,6 +298,11 @@ function goblin(scene,put){
   tube(torso,i?hide:hide2,path.map(([x,y,z,r])=>[x,y+i*.028,z,r]),27)
  }
  for(let j=0;j<5;j++)orb(torso,gold,-.09+j*.058,.869+.044*j,.145+.051*sin(j*.72),.01)
+ // Embossed buckle on the diagonal strap. Its inner seat takes the hook.
+ tube(torso,hide,[[-.156,.872,.136,.041],[-.048,.968,.194,.045],[.114,1.012,.146,.041]],12)
+ orb(torso,hide,-.05,.969,.181,.079,.072,.038)
+ ring(torso,gold,-.05,.969,.209,.054,.011)
+ orb(torso,iron,-.05,.969,.211,.043,.044,.014)
  // Hooked iron cleaver
  tube(blade,hide2,[[-.401,.475,-.045,.022],[-.365,.491,.22,.024],[-.338,.529,.415,.022]],12)
  for(let i=0;i<3;i++)orb(blade,gold,-.399+.035*i,.473+.025*i,-.017+.195*i,.03,.031,.027)
@@ -393,7 +399,12 @@ function goblin(scene,put){
   elbow.quaternion.copy(arm.quaternion).invert().multiply(sword)
   return blade.localToWorld(point.clone())
  }
- return {root,head,face,update,block}
+ function haul(u,worldTip){
+  const motion=haulPose(u,root.worldToLocal(worldTip.clone()),torso,head,arm,idle,elbow,freeElbow,hair,lift)
+  stance.solve(motion.d,motion.feet,lift)
+  return torso.localToWorld(motion.point)
+ }
+ return {root,head,face,update,block,haul}
 
 }
 export function creatures(scene,data,grain,map){
