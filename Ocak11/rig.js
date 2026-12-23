@@ -206,7 +206,7 @@ export async function cast(scene,desc,data,grain,animal){
      }
     }
     filters.push(st=>{
-     let hide=[false,st.pants,st.boots||st.pants,st.helm||st.race===1,st.gloves,st.gloves,true]
+     let hide=[false,st.pants,st.boots||st.pants,st.helm||st.race===1||(!sex&&st.scan),st.gloves,st.gloves,true]
      if(name==='pants')hide[2]=st.boots
      if(name==='skin'&&st.race===1)hide[2]=true
      let dst=new Uint16Array(index.length),n=0
@@ -232,7 +232,7 @@ export async function cast(scene,desc,data,grain,animal){
     let a=joints[name][i];a.copy(p)
     if(cat&&/upperarm|lowerarm|wrist|finger/.test(name))a.x+=.132*T.MathUtils.clamp(p.x,-.343,.343)
    })
-   face.visible=!st.helm&&!cat;mesh.hair.visible=face.visible&&!st.hair;mesh.alt.visible=face.visible&&!!st.hair
+   face.visible=!st.helm&&!cat;mesh.eye.visible=mesh.brow.visible=mesh.lash.visible=true;mesh.hair.visible=face.visible&&!st.hair;mesh.alt.visible=face.visible&&!!st.hair
    if(mesh.mustache){mesh.mustache.visible=mesh.beard.visible=false;if(scruff)scruff.visible=!!st.beard}
    mesh.pants.visible=st.pants;mesh.short.visible=!st.pants
    mesh.mitten0.visible=st.gloves&&(st.weapon===2||st.weapon===3);mesh.mitten1.visible=st.gloves&&st.weapon!==3&&st.weapon!==0&&!(st.weapon===1&&st.shield)
@@ -349,12 +349,13 @@ export function pose(actor,equipment,st,t,action,u){
  const anim=motion(st,action,u),feet=[],trail={},arms=[]
  const {pos:[coil,duck,lean,step,sway,tilt],level:actionLevel,pulse,wind,lag}=anim
  let breath=Math.sin(t*1.58),shift=Math.sin(.77*t),blink=Math.max(0,1-Math.abs((t+1.53)%4.77-2.3)/.114)
+ actor.portrait?.tick(t,actionLevel,blink)
  for(let o of [mesh.skin,mesh.lash,mesh.brow])o.morphTargetInfluences[0]=blink*.91
  let cut=action===1||action===4,block=action===2,dodge=action===3
  const base=j('spine05')
  // A taller character needs less forward travel for the same target.
  const checkStep=anim.shaft&&action===1&&!female?(cat?.104:.078)*T.MathUtils.smoothstep(u,.244,.384)*(1-T.MathUtils.smoothstep(u,.51,.722)):0
- const hip=base.clone().add(V(.002+.005*shift+sway*F,-(arch?.039:sw?.055:.036)-duck*(cat?.52:.648)*F+.002*breath-(cat?.021:0),-.019+step*F-checkStep))
+ const hip=base.clone().add(V(.002+.005*shift+sway*F,-(arch?.039:sw?.055:.036)-duck*(cat?.52:.648)*F+.002*breath-(cat?.021:0),-.019+step*F-checkStep+(female&&anim.palm?.068*T.MathUtils.smoothstep(u,.25,.382)*(1-T.MathUtils.smoothstep(u,.418,.55)):0)))
  const hq=rot(.018+lean*.21,(sw?-.37:cat?-.251:-.187)+coil*.61+(anim.hipLead||0),.02+shift*.008+tilt*.37)
  const hipRest=p=>move(diff(p,base),hq,hip)
  // The support point is fixed through the stance. Rock about the front of
@@ -395,6 +396,7 @@ export function pose(actor,equipment,st,t,action,u){
  const head=j('head'),hPos=move(diff(head,neck),nq,nPos)
  if(cat)hPos.add(V(0,-.023,-.015).applyQuaternion(cq))
  let look=rot((cat?.043:.061)+.014*Math.sin(t*.94)+.019*actionLevel+.044*pulse,-.097+.047*Math.sin(t*.64)+coil*.142+.097*actionLevel+(anim.hipLead||0)*.737,.023+.019*shift+tilt*.43)
+ if(anim.neckAim)look.slerp(rot(...anim.neckAim),anim.neckBlend)
  atBone('neck',neck,nPos,nq);atBone('head',head,hPos,look);at(face,look,hPos,head)
  if(female&&!cat&&!st.helm){
   // Blend long hair from the head transform into the cloth frame down the back.
@@ -478,6 +480,11 @@ export function pose(actor,equipment,st,t,action,u){
  if(anim.shaft||anim.ready){
   const [x,y,z,angle,cant,roll]=anim.shaft||anim.ready
   const overheadCenter=chestCenter.clone().add(V(x*F,y*F,z*F).applyQuaternion(cq))
+  if(anim.palm){
+   const target=hip.clone().addScaledVector(V(...anim.palm),F)
+   if(female)target.x-=.095*T.MathUtils.smoothstep(u,.346,.393)*(1-T.MathUtils.smoothstep(u,.409,.49))
+   overheadCenter.lerp(target,anim.palmWeight)
+  }
   // Local +Y runs up the pole, -X runs toward the hook. Yaw changes
   // in the torso have no effect on the plane of this stroke.
   const lateral=Math.sin(cant),reach=Math.cos(cant)

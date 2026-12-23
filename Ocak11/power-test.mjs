@@ -14,7 +14,7 @@ import {impactClock} from './dynamics.js'
 import {timeOf} from './archery.js'
 import {pulse,stepSound} from './sound.js'
 
-const standard={chest:true,shoulder:true,arms:true,pants:true,boots:true,skirt:true,gloves:true,belt:true,cape:true,collar:true,helm:true,weapon:0,heavy:true,shield:false,armor:0}
+const standard={chest:true,shoulder:true,arms:true,pants:true,boots:true,skirt:true,gloves:true,belt:true,cape:true,collar:true,helm:true,weapon:0,capture:true,heavy:true,shield:false,armor:0}
 const result=[]
 for(const sex of [0,1])for(const race of [0,1]) {
  const st={...standard,sex,race},a=actors[sex]

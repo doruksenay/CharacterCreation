@@ -1,3 +1,4 @@
+import live from './live.json' with {type:'json'}
 import heavy from './heavy.json' with {type:'json'}
 import tracks from './tracks.json' with {type:'json'}
 import {contactKey} from './contact.js'
@@ -22,10 +23,11 @@ export function describe(e){
  const gain=gainFor(e),vn=e.vn*gain,J=impulse(vn,mass[e.kind])
  return {...e,gain,vn,speed:e.speed*gain,J,hold:holdTime(J)}
 }
-const forceful=Object.fromEntries(Object.entries(heavy).map(([key,row])=>[key+'H',row.map(e=>{
+const dataset=data=>Object.fromEntries(Object.entries(data).map(([key,row])=>[key+'H',row.map(e=>{
  const gain=1.13,vn=e.vn*gain,J=impulse(vn,4.24)
  return {...e,gain,vn,J,speed:e.speed*gain,hold:.071,heavy:true}
 })]))
+const forceful=dataset(heavy),recorded=dataset(live)
 const prepared=Object.fromEntries(Object.entries(tracks).map(([key,row])=>[key,row.map(describe)]))
 // Cubic Hermite time map. At both window boundaries pose and playback
 // velocity are unchanged. During contact the target continues to move.
@@ -54,7 +56,7 @@ export function retime(t,row,stop=true){
 }
 export function impactClock(st,idx,clip,u){
  const power=st.heavy&&st.weapon===0&&clip===1
- const key=contactKey(st,clip)+(power?'H':''),list=power?forceful[key]:prepared[key],len=clip===5?duration(st.weapon):timeOf(st,clip)
+ const key=contactKey(st,clip)+(power?'H':''),list=power?(st.capture?recorded:forceful)[key]:prepared[key],len=clip===5?duration(st.weapon):timeOf(st,clip)
  const off={poseU:u,active:false,event:null,t:u*len,row:[],key}
  if(st.classic||!(idx===5||idx===0)||!list)return off
  const row=list.filter(e=>e.kind!=='shield'||st.shield)

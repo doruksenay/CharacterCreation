@@ -9,7 +9,7 @@ const gltf=await new GLTFLoader().parseAsync(await file('Katalog.glb'),'')
 const actors=await cast(scene,JSON.parse(await readFile(new URL('cast.json',import.meta.url))),await file('cast.bin'),null,await file('vasra.bin')),set=equip(scene,gltf)
 const V=(...a)=>new T.Vector3(...a)
 const fmt=p=>p.toArray().map(x=>Math.round(1000*x)).join(',')
-const st={chest:true,shoulder:true,arms:true,pants:true,boots:true,skirt:true,gloves:true,belt:true,cape:true,collar:true,helm:false,race:0,sex:0,weapon:0,heavy:true,shield:false,armor:0}
+const st={chest:true,shoulder:true,arms:true,pants:true,boots:true,skirt:true,gloves:true,belt:true,cape:true,collar:true,helm:false,race:0,sex:0,weapon:0,capture:true,heavy:true,shield:false,armor:0}
 let a=actors[0];a.update(st);set.select(st)
 import assert from 'node:assert/strict'
 import {profile} from './fit.js'

@@ -1,3 +1,4 @@
+import {captured} from './capture.js'
 import {powerMode,overhead} from './overhead.js'
 import {archPhase} from './archery.js'
 // Animation in actor space. Distances are metres. Angles are in radians.
@@ -313,7 +314,10 @@ function clipMotion(st,action,u){
 // Blend the authored weapon, shield and balance targets *before* the arm/leg solves.
 // This preserves both grip constraints even during a transition between different clips.
 export function motion(st,action,u){
- if(powerMode(st)&&(action===0||action===1))return overhead(action===0?0:u,spline)
+ if(powerMode(st)&&(action===0||action===1)){
+  const ready=overhead(action===0?0:u,spline)
+  return st.capture&&action===1?captured(u,ready,spline):ready
+ }
  const chain=st.chain
  if(st.weapon===3)return clipMotion(st,action,u)
  function sampleClip(a,k){

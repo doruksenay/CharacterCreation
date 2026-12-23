@@ -15,7 +15,7 @@ for(let i=0;i<n;i++){
  const w=g.attributes.skinWeight
  assert(Math.abs(w.getX(i)+w.getY(i)+w.getZ(i)+w.getW(i)-1)<.00001)
 }
-const st={sex:0,race:0,weapon:0,heavy:true}
+const st={sex:0,race:0,weapon:0,capture:true,heavy:true}
 const hit=impactClock(st,5,1,1).event
 const footsteps=mesh.skeleton.bones.slice(-2).map(o=>o.parent)
 let last=0

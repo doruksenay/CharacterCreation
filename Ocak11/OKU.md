@@ -1,23 +1,39 @@
-# Kül Geçidi X • Ayazkan
+# Kül Geçidi XI • Ayazkan
 
 HTML tek başına çalışır. Bütün yerleşik modeller, animasyonlar, kod ve dokular dosyanın içindedir. WebGL 2 destekli, donanım hızlandırması açık güncel bir masaüstü tarayıcısı önerilir. Yerel HTML dosyalarının kapalı olduğu ortamlarda dosyayı bir HTTP sunucusundan da açabilirsiniz.
 
+## XI sürümündeki karşılaştırma
+
+- **Meydan** görünümünde **1** ile harekete başlayın. Üstteki **Mocap** düğmesi veya **C**, iki elli orakta kayıt destekli saldırı ve önceki anahtar poz animasyonu arasında geçiş yapar. Oynatırken hareket baştan başlar. Duraklattığınızda aynı zaman konumunu koruyarak değiştirebilirsiniz. **V** ile üçlü seriye geçince bu karşılaştırma kapanır.
+- Demir seçiliyken **Yüz** görünümünde **B** ile taramadan uyarlanan yeni baş ile ilk yüz arasında geçin. Bu işlem miğferi çıkarır. Saç ve sakalı ayrı ayrı deneyebilirsiniz. Taranmış yüz bu sürümde yalnızca insan erkek gövdesine bağlıdır.
+- Orak darbesi iki ırkta ve iki bedende de mevcuttur. Diğer silahlar, savunma, düello ve goblin tepkileri önceki sürümdeki hareket düzenini kullanır. Tarama ve kayıtlı hareket farklı kaynaklardan gelir. Oyuncu ve tarama arasında kimlik eşlemesi yapılmaz.
+
+### Hareketin kaynağı
+
+CMU Graphics Lab veri tabanındaki **02_07** bir kılıç egzersizidir. Orak için bu egzersizin ikinci dikey kesişi kullanıldı. Ham dosya `02_07.bvh` içinde 2.252 örnek vardır. Saniyede yaklaşık 120 örnek kaydedilmiştir. Başlangıçtaki kalibrasyon pozuyla boyutları normalize ediyoruz. `convert-cmu.py` kemik dönüşümlerini kökten uca birleştirir. Sıfırdan numaralanan 240–530 aralığından gövde, baş, kalça dönüşleri, kalça konumu, el merkezi ve elleri birleştiren eksen hesaplanır. Kısa bir Gauss filtresiyle gürültü azaltılır. Sonuç 291 satırdır ve `cmu.json` dosyasındadır.
+
+`capture.js` kaydı orakla kullanılacak şekilde yeniden zamanlar. Oyuncunun yerinde yaptığı harekete öne adım eklenir. Eller arasındaki sabit açıklık, omuz sınırları, bıçak düzlemi ve hedef konumu için düzeltmeler uygulanır. Başlangıç ve bitiş eski gardla harmanlanır. Kaydedilmiş bir orak hareketi veya tam vücut hareketinin bire bir aktarımı değildir. Temas tablosu `live.json` bu uyarlamaya özgüdür. Gösterilen hızlar uyarlamadan ve hızlandırmadan sonraki sanal bıçak noktasına aittir.
+
+### Baş modeli
+
+`portrait.js` özgün taramanın çenesini, kaş çıkıntısını, boynunu ve oranlarını Demir'e göre uyarlar. Renk, normal ve parlaklık haritalarından yararlanır. Gözler, kırpma, saç ve sakal oyun motorunda eklenir. Yüz ifadeleri için kas tabanlı bir yüz iskeleti veya oyuncu kaydı bulunmuyor. Özellikle çok yakın çekimlerde göz kapağı, ağız ve boyun sınırlarında küçük açıklıklar görülebilir.
+
 ## Tepe darbesi
 
-Demo, Demir’i Kül Nöbeti zırhı, miğfer ve iki elli orakla meydanda gösterir. **1** veya **Tepe darbesi** tek bir ağır saldırı oynatır. Kamera ilk açıldığında karakteri yandan gösterir. Fareyle döndürdüğünüzde yakınlaşmayı siz kontrol edersiniz. **H** arayüzü gizler ve geri getirir. **Miğfer** seçimini parçalar listesinden kaldırabilirsiniz.
+Demo, Demir’i Kül Nöbeti zırhı ve iki elli orakla meydanda gösterir. **1** veya **Tepe darbesi** tek bir ağır saldırı oynatır. Kamera ilk açıldığında karakteri yandan gösterir. Fareyle döndürdüğünüzde yakınlaşmayı siz kontrol edersiniz. **H** arayüzü gizler ve geri getirir. Miğfer başlangıçta kapalıdır.
 
 - **V** veya üstteki **Ağır vuruş** düğmesi, tek vuruş ile IX sürümündeki üçlü seri arasında geçiş yapar. Düğmedeki yazı seçili modu gösterir. **1** bu modu oynatır.
 - **2** savunma, **3** geri adım, **4** karşı saldırı, **5** önceki düello koreografisidir. Düelloda orak serisi korunur. Yeni tepe darbesini tek başına izlemek için düelloyu bitirip ağır vuruş modunda **1** tuşuna basın.
 - **Tekrar** döngüyü açar. **½ hız** ile ağır çekime geçin. **Boşluk** ile durdurun veya zaman çubuğunu sürükleyin. **M** sesleri açıp kapatır. Sesleri başlatmak için bir hareketi düğmeyle ya da tuşla oynatın. **Q** görüntü kalitesini değiştirir.
-- İkinci çekimi görmek için Vaşra ve Kadın’ı seçin. Miğferi çıkarın, Mercan zırhını ve Kış kürkünü seçin. Meydan'a dönüp **1** tuşuna basın.
+- Farklı bir iskelette denemek için Vaşra ve Kadın’ı seçin. Miğferi çıkarın, Mercan zırhını ve Kış kürkünü seçin. Meydan'a dönüp **1** tuşuna basın.
 
 ### Tek darbe nasıl çalışıyor
 
-1. `overhead.js` içindeki 2,36 saniyelik harekette kalça ağırlığı önce geriye alır. Ön ayak ileri çıkar, taban yere oturur ve kalça göğüsten önce dönmeye başlar. Göğüs ve sap eğrileri ayrı örneklenir. Sapın yönü, omuz dönüşünden bağımsızdır. `rig.js` iki eli aynı sap üzerinde 45 cm arayla çözer. Hareket elle belirlenmiş ana pozlar ve ters kinematik kullanır.
+1. `overhead.js` içindeki 2,36 saniyelik harekette kalça ağırlığı önce geriye alır. Ön ayak ileri çıkar, taban yere oturur ve kalça göğüsten önce dönmeye başlar. Göğüs ve sap eğrileri ayrı örneklenir. Sapın yönü, omuz dönüşünden bağımsızdır. `rig.js` iki eli aynı sap üzerinde 45 cm arayla çözer. Eski mod elle belirlenmiş ana pozlar ve ters kinematik kullanır. Kayıt modunda yukarıda tarif edilen uyarlama devreye girer.
 2. `bake-impact.mjs --heavy` her ırk ve beden için bir temas hesaplar. Yerleşik orakta dört temas da goblinin baş ağındaki üçgenlerle bulundu. Her kaydın konumu, hızı ve yönü `heavy.json` dosyasındadır. 240 Hz ile üretilen bu tablo sahneye özeldir. Başka şekilli bir orak veya bağımsız hareket eden bir hedef için yeniden hesaplanmalıdır.
 3. `dynamics.js` temasta zaman akışını 71 ms boyunca yavaşlatır. Bıçak inerken goblin kolunu kaldırır, darbe gövdeye ve başa yansır, ardından goblin iki kısa adımla uzaklaşır. `stagger.js` diz ve ayakları, `ground.js` toprak parçacıklarını, `sound.js` adım ve darbe seslerini yönetir. Hareketi azaltma tercihi açıksa kamera tepkisi kapanır.
 4. Kütleler ve esneklik birer tasarım parametresidir. Tekli vuruşta etkin orak kütlesi 4,24 kg, hedef kütlesi 16 kg ve geri sekme katsayısı 0,12 seçildi. Ekrandaki m/s, temasta bıçak üzerindeki noktanın hızını verir. N·s cinsinden itki yalnızca yüzeye dik hız bileşeninden hesaplanır. Bunlar sanal koordinatlardaki değerlerdir.
-5. `iron.js` orak ağzını ve zırh malzemelerini, `ruins.js` meydandaki taş kemerleri ve otları oluşturur. İnsan ve Vaşra önceki sürümün temel modellerini kullanır. Yeni hareketler karakter veya silah taramasına dayanmaz.
+5. `iron.js` orak ağzını ve zırh malzemelerini, `ruins.js` meydandaki taş kemerleri ve otları oluşturur. Temel gövdeler ve Vaşra başı önceki sürümden gelir.
 
 ### Üçlü seri ve diğer silahlar
 
@@ -123,13 +139,14 @@ Bu düzen uyumlu bir parçanın ırk başına kopyalanmasını gerektirmez. Herh
 
 ## Kaynaktan derleme
 
-Node.js 24 ile proje klasöründe çalıştırın.
+Önceden hazırlanmış veri dosyaları pakete dahildir. Hızlı derleme için Node.js 24 ile proje klasöründe `npm ci` ve ardından `node build.mjs` çalıştırın. Hareket verisini BVH kaynağından yeniden üretmek için NumPy ve SciPy kurulu bir Python 3 ortamında `python convert-cmu.py` çalıştırın. Tüm tabloları yeniden hesaplamak ve test etmek için aşağıdaki sırayı izleyin.
 
 ```sh
 npm ci
 node bake-impact.mjs --classic
 node bake-impact.mjs
 node bake-impact.mjs --heavy
+node bake-impact.mjs --heavy --capture
 node power-test.mjs
 node overhead-test.mjs
 node stagger-test.mjs
@@ -174,7 +191,11 @@ Kiriş ve yay hareketlerini `archery.js`, okun uçuşunu `flight.js`, alevleri `
 
 ## Kaynak ve lisanslar
 
-- Ayazkan, Gırıh, kaya yüzeyi, yaylar, alev efektleri, Vaşra başı ve kürkü, kalkan, Alaca, Lâl Kanat, hareketler ve uyarlama sistemi bu proje için oluşturuldu.
+- Infinite, 3D Head Scan by Lee Perry-Smith, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), www.triplegangers.com. [Three.js r174 kopyası](https://github.com/mrdoob/three.js/tree/r174/examples/models/gltf/LeePerrySmith). Yukarıda açıklanan biçim değişiklikleri, saç, sakal ve göz uyarlamaları Kül Geçidi içindir. Atıf metni `LeePerrySmith_License.txt` içindedir. Kullanırken bu atfı ve değişiklik bilgisini koruyun.
+- The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Bruce Hahne tarafından hazırlanan [BVH dönüşümü](https://github.com/una-dinosauria/cmu-mocap/blob/master/data/002/02_07.bvh). Kullanım koşulları ve teşekkür metni `CMU-READMEFIRST.txt` dosyasındadır.
+
+
+- Ayazkan, Gırıh, kaya yüzeyi, yaylar, alev efektleri, Vaşra başı ve kürkü, kalkan, Alaca, Lâl Kanat, elle oluşturulan hareketler ve uyarlama sistemi bu proje için oluşturuldu.
 - İnsan bedenleri, ten, saç ve temel giysiler MakeHuman topluluğunun CC0 varlıklarına dayanır. [MakeHuman](https://github.com/makehumancommunity/makehuman) ve [varlık kütüphanesi](https://github.com/ffunch/vrm-avatar-maker/tree/1435345c66da752e0e7a3b6cbae2c09bb1766c98). Yazar listesi MAKEHUMAN-ASSETS.md içindedir. Kütüphanenin bir bölümü kullanılmıştır.
 - [Spruit Sunrise](https://polyhaven.com/a/spruit_sunrise), Poly Haven, CC0. Çevre aydınlatması Three.js r174 örneklerinden alındı.
 - [Three.js](https://threejs.org/), MIT. Lisans THREE-LICENSE.txt ve tek dosyalık uygulama içindedir.

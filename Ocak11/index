@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Kül Geçidi X • Ayazkan</title>
+<html lang="tr"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Kül Geçidi XI • Ayazkan</title>
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <style>
 :root{--gold:#eac18a;--line:#d7bf9554;--paper:#f2ebdc;--fade:#bec2bf;--gap:clamp(18px,3.3vw,70px)}
@@ -199,8 +199,8 @@ body:has(.monstermode) #speed{display:block;position:absolute;right:var(--gap);t
 <body>
 <div id="stage"></div><div id="veil"></div>
 <main>
-<div id="strike"><button id="take" title="Önceki animasyonla karşılaştır (V)" class="on" aria-pressed="true">Darbe · Yeni</button><button id="audio" title="Darbe seslerini aç veya kapat (M)" class="on" aria-pressed="true">Ses açık</button><output id="meter" title="Temas noktasının hızı ve hesaplanan itki"></output></div>
-<header><div class="brand"><svg width="26" height="29" viewBox="0 0 28 32" fill="none" aria-hidden="true"><path stroke="currentColor" stroke-width="1.3" d="M14 1 22 15 14 30 6 15Z M10 9 2 6 6 18 14 30 22 18 26 6 18 9 M14 4V27"/><path fill="currentColor" d="M14 5 18 14 14 19 10 14Z"/></svg>KÜL GEÇİDİ <b>X</b></div><h1 id="title">Ayazkan</h1><div id="sub"></div></header>
+<div id="strike"><button id="take" title="Önceki animasyonla karşılaştır (V)" class="on" aria-pressed="true">Darbe · Yeni</button><button id="source" title="Hareket yakalama ile X sürümünü karşılaştır (C)" aria-pressed="true">Mocap</button><button id="audio" title="Darbe seslerini aç veya kapat (M)" class="on" aria-pressed="true">Ses açık</button><output id="meter" title="Temas noktasının hızı ve hesaplanan itki"></output></div>
+<header><div class="brand"><svg width="26" height="29" viewBox="0 0 28 32" fill="none" aria-hidden="true"><path stroke="currentColor" stroke-width="1.3" d="M14 1 22 15 14 30 6 15Z M10 9 2 6 6 18 14 30 22 18 26 6 18 9 M14 4V27"/><path fill="currentColor" d="M14 5 18 14 14 19 10 14Z"/></svg>KÜL GEÇİDİ <b>XI</b></div><h1 id="title">Ayazkan</h1><div id="sub"></div></header>
 <nav class="tools" id="angles"><label>İncele</label><button>Tam boy</button><button>Yüz</button><button>Zırh</button><button>Tutuş</button><button>Silah</button><label class="mark">Karşılaşma</label><button>Meydan</button><button>Ejderha</button><button>Goblin</button><button>Kanat açıklığı</button></nav>
 <button id="drawer">Teçhizat</button>
 <div class="rack" id="rack">
@@ -208,6 +208,7 @@ body:has(.monstermode) #speed{display:block;position:absolute;right:var(--gap);t
 <div class="split" id="race"><button>İnsan</button><button>Vaşra</button></div>
 <div class="split" style="margin-top:5px" id="sex"><button>Erkek</button><button>Kadın</button></div>
 <div class="split" id="groom" style="margin-top:5px"><button id="hair">Saçı değiştir</button><button id="beard">Sakal</button></div>
+<button id="scan" style="width:100%;margin-top:5px" title="Demir’in yüz modelini değiştir (B)">Taranmış yüz</button>
 <label>Zırh seti</label><div class="split" id="armor"><button>Kül Nöbeti</button><button>Mercan</button></div>
 <label>Ana el</label><div class="split" id="weapons"><button>Orak</button><button>Kılıç</button><button>Silahsız</button><button>Yay</button></div>
 <button id="target" hidden>Hedef · Goblin</button>

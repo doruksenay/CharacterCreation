@@ -22,6 +22,7 @@ const {goblin}=creatures(scene,await file('wild.bin'),new T.Texture(),new T.Text
 const sweep=faceSweep(goblin.face),samples={}
 const classic=process.argv.includes('--classic'),heavy=process.argv.includes('--heavy')
 goblin.root.rotation.y=-1.388
+const capture=process.argv.includes('--capture')
 const hz=240
 // Sample the inner cutting edge and back spike from W2, not the end of the pole.
 const hook=[[-.395,.43],[-.383,.487],[-.361,.541],[-.334,.595],[-.298,.645],[-.252,.69],[-.189,.738],[-.112,.785],[0,.821],[.176,.807],[.22,.862]].map(([x,y])=>point(x,y,0))
@@ -32,7 +33,7 @@ for(const [sex,actor] of actors.entries())for(const race of [0,1])for(const weap
  if(heavy&&(weapon||action!==1))continue
  if(classic&&(sex||race||weapon||action!==1))continue
  goblin.root.position.set(opponentX(weapon),0,.041)
- const st={...kit,heavy,classic,sex,race,weapon,shield:weapon===1}
+ const st={...kit,capture,heavy,classic,sex,race,weapon,shield:weapon===1}
  actor.update(st);set.select(st)
  const bodies=bodyVolumes(weapon).map(([x,y,z,r])=>[point(x,y,z),r])
  const duel=action===5,len=heavy?powerTime:duel?duration(weapon):lengths[action]
@@ -99,4 +100,4 @@ for(const [sex,actor] of actors.entries())for(const race of [0,1])for(const weap
  }
  console.log(contactKey(st,action),contacts.map(e=>[e.at,e.speed,e.vn].map(n=>n.toFixed(2)).join('/')).join(' '))
 }
-await writeFile(new URL(heavy?'./heavy.json':classic?'./classic.json':'./tracks.json',import.meta.url),JSON.stringify(samples,(k,v)=>typeof v==='number'?+v.toFixed(6):v,1))
+await writeFile(new URL(capture?'./live.json':heavy?'./heavy.json':classic?'./classic.json':'./tracks.json',import.meta.url),JSON.stringify(samples,(k,v)=>typeof v==='number'?+v.toFixed(6):v,1))
