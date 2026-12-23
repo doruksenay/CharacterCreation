@@ -41,8 +41,8 @@ for(const [sex,actor] of actors.entries())for(const race of [0,1]){
      const kind=weapon===3?(side?'bow':'draw'):(side?'shield':'sword')
      peaks[kind]=Math.max(peaks[kind],degrees(axis.angleTo(w.clone().sub(e))))
      armLengthError=Math.max(armLengthError,Math.abs(e.distanceTo(a)-j('upperarm01').distanceTo(j('lowerarm01'))),Math.abs(e.distanceTo(w)-j('lowerarm01').distanceTo(j('wrist'))))
-     const {pad,ankle}=p.feet[side],rise=race?.198*(sex?.91:1):j('foot').y+.018
-     maxLegError=Math.max(maxLegError,Math.abs(ankle.y-pad.y-rise))
+     const {pad,ankle,pitch}=p.feet[side],rise=race?.198*(sex?.91:1):j('foot').y+.018
+     maxLegError=Math.max(maxLegError,Math.abs(ankle.y-pad.y-rise*Math.cos(pitch)-.184*(sex?.91:1)*Math.sin(pitch)))
      if(kind==='shield'){
       shieldOffset=Math.max(shieldOffset,handle.distanceTo(set.shield.position))
       minBoard=Math.min(minBoard,V(0,0,1).applyQuaternion(set.shield.quaternion).dot(w.clone().sub(e).normalize()))

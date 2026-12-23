@@ -1,0 +1,91 @@
+limb-test
+{
+  counts: { poses: 8252, shaftVertices: 326720, armPoints: 181544 },
+  legLength: 3.885780586188048e-16,
+  calfAxis: 3.3306690738754696e-16,
+  radialError: 3.2612801348363973e-16,
+  plantError: 1.5703080632671208e-16,
+  swing: 5.417669295653743,
+  closest: 1.030624973812733,
+  worst: {
+    sex: 0,
+    race: 1,
+    weapon: 3,
+    act: 3,
+    phase: 0.3111111111111111,
+    side: '.R',
+    j: 0
+  }
+}
+
+parry-test
+{
+  count: 32,
+  error: 7.791361360319881e-16,
+  miss: { weapon: 1, sex: 1, race: 1, duel: true, u: 0.38 }
+}
+
+test
+Poz sayısı 9760
+En büyük eldiven / sap merkezi farkı (mm) 2.220446049250313e-13
+En büyük bilek / önkol farkı (mm) 1.132209773400735e-12
+Kalkan sapma (mm) 0
+En alçak silah ucu örneği (m) 0.18950960232585556
+Komşu örnekler arasında en büyük silah dönüşü (radyan) 0.7814797474762999
+
+motion-test
+{
+  n: 8408,
+  arch: 2516,
+  grip: 2.3818100772704446e-15,
+  wglove: 0,
+  maxErr: 2.5438405243138006e-16,
+  boot: 3.510833468576701e-16,
+  fore: 0.006000000000000328,
+  peak: 0.3105452002723666,
+  peakBow: 0.1389456345787248
+}
+
+duel-test
+{
+  sampleCount: 6428,
+  peak: 0.3373774036821222,
+  worst: [ 1, 0, 0, 3.8960406091370556, '.R' ],
+  maxGrip: 2.5438405243138006e-16,
+  ground: 0.07046499493161373,
+  footSpeed: 0,
+  collisions: 0
+}
+
+flight-test
+Yay atışları 32 Hedef merkezine en büyük ok ucu uzaklığı (m) 0.07586721743945558
+
+compatibility
+Alaca + Siper + Lâl Kanat 440 poz, en büyük Grip hatası (mm) 0
+Test edilen yuva sayısı 15
+Harici Karayel yayı 168 poz
+
+beast-test
+{
+  samples: 193,
+  maxEdge: 0.06854369108221382,
+  when: 1.3666666666666667
+}
+
+contact-test
+{
+  wrists: 10096,
+  hairCases: 16,
+  peaks: {
+    sword: 49.39352403007808,
+    shield: 22.167592802491072,
+    bow: 34.45809413775762,
+    draw: 3.276036732948662
+  },
+  clearance: 0.25087197941992734,
+  armLengthError: 3.3306690738754696e-16,
+  maxLegError: 2.7755575615628914e-17,
+  shieldOffset: 0,
+  minBoard: 0.9234079052731523
+}
+

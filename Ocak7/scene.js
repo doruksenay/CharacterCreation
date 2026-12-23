@@ -17,7 +17,7 @@ import {cast,equip} from './rig.js'
 const $=k=>document.getElementById(k),V=(...p)=>new T.Vector3(...p),buttons=id=>Array.from($(id).querySelectorAll('button'))
 const flags={helm:'Miğfer',collar:'Atkı',shoulder:'Omuzluk',chest:'Göğüslük',arms:'Kolluk',gloves:'Eldiven',belt:'Kemer',skirt:'Eteklik',pants:'Pantolon',boots:'Botlar',cape:'Pelerin'}
 const dress=(on=true)=>Object.fromEntries(Object.keys(flags).map(k=>[k,on]))
-const initial=()=>({...dress(),helm:false,race:1,fire:true,enemy:false,shield:true,armor:1,sex:0,weapon:1,tint:0,hair:0,beard:true})
+const initial=()=>({...dress(),helm:false,race:0,fire:true,enemy:false,shield:false,armor:0,sex:0,weapon:0,tint:0,hair:0,beard:true})
 let state=initial()
 const audit=window.__audit
 async function init(){
@@ -194,7 +194,7 @@ async function init(){
   streak.visible=history.length>1
  }
  let duel=null,manualLens=false,leftGrip=false
- let clean=false,idx=0,t=0,action=0,u=0,paused=false,spin=false,last=0,job=0,points
+ let clean=false,idx=5,t=0,action=0,u=0,paused=false,spin=false,last=0,job=0,points
  const active=()=>actors[state.sex],mobile=()=>innerWidth<861||innerHeight<551
  function render(){
   const chain=state.chain=duel===null?null:score(state.weapon,duel)
@@ -328,6 +328,7 @@ async function init(){
   if(idx>=5){
    const ratio=Math.max(1,1.43/c.aspect),m=mobile()
    const extra=[[.151,1.51,.18,7.39,0,-.318],[0,3.162,2.72,12.86,-.947,.526],[0,.78,.079,4.247,-.349,.176],[-1.94,3.509,-1.301,Math.max(19.8,54/c.aspect),-.085,2.74]]
+   if(sc&&duel===null)extra[0]=[-.055,1.017,.063,m?6.18:5.26,.051,.141]
    const [tx,ty,tz,ds,ang,ht]=extra[idx-5]
    const distance=idx===8?ds:ds*(m?Math.max(1.06,(idx===5?.926:idx===6?1.163:.735)/c.aspect):idx===5?ratio:1)
    ctrl.target.set(tx,ty,tz);c.position.copy(ctrl.target).add(V(Math.sin(ang)*distance,ht,Math.cos(ang)*distance))
@@ -433,7 +434,7 @@ async function init(){
  $('time').oninput=e=>{if(idx===4)frame(0);pause(true);if(duel!==null){duel=+e.target.value/1000;schedule();return}action=chosen;pick('battle',action-1);u=+e.target.value/1000;queued=0;schedule()}
  buttons('battle').forEach((b,i)=>b.onclick=()=>play(i+1))
  window.addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='5')startDuel();if(e.code==='KeyQ')$('quality').click();if(['1','2','3','4'].includes(e.key))play(+e.key);if(e.code==='Space'){e.preventDefault();pause(!paused)}})
- $('reset').onclick=()=>{endDuel();state=initial();queued=0;chosen=1;looping=slow=false;toggle($('loop'),false);toggle($('slow'),false);for(const k of Array.from(stack.entries.keys()))stack.clear(k);list();t=u=action=0;pick('battle',-1);rotate(false);pause(false);frame(0)}
+ $('reset').onclick=()=>{endDuel();state=initial();queued=0;chosen=1;looping=slow=false;toggle($('loop'),false);toggle($('slow'),false);for(const k of Array.from(stack.entries.keys()))stack.clear(k);list();t=u=action=0;pick('battle',-1);rotate(false);pause(false);frame(5)}
  const changeMode=()=>{
   clean=!clean
   document.querySelector('main').hidden=clean;$('veil').hidden=clean;size()

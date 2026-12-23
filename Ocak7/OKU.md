@@ -1,10 +1,12 @@
-# Kül Geçidi VI • Ayazkan
+# Kül Geçidi VII • Ayazkan
 
 HTML tek başına çalışır. Bütün yerleşik modeller, animasyonlar, kod ve dokular dosyanın içindedir. WebGL 2 destekli, donanım hızlandırması açık güncel bir masaüstü tarayıcısı önerilir. Yerel HTML dosyalarının kapalı olduğu ortamlarda dosyayı bir HTTP sunucusundan da açabilirsiniz.
 
 ## İlk tur
 
-Açılışta Karan kılıç ve kalkanla bekler. **1** ile çapraz kesişi, ters kesişi ve tepeden bitirişi izleyin. **2** ile art arda iki darbeyi karşılayın. **4** ile kalkanı ileri sürüp kılıçla karşılık verin. **5** veya **Düello** ile meydandaki dövüşü başlatın. **Boşluk** ile durdurup zaman çubuğunu sürükleyin. Hareket sırasında fareyle sahneyi çevirdiğinizde kamera kontrolü size geçer. **5** ile sekansı bitirip **Meydan** görünümüne dönebilirsiniz.
+Demir, Kül Nöbeti zırhı ve iki elli orakla meydanda açılır. **2** ile iki darbeyi karşılayın. **½ hız** ve **Tekrar** ile savunmayı inceleyebilirsiniz. **Boşluk** ile durdurun. Zaman çubuğunun yaklaşık %38 ve %62 konumlarında pala ile orak sapının buluşmasını görebilirsiniz. **H** arayüzü açıp kapatır.
+
+**Tam boy** görünümünde **1** ile orak serisini başlatın. Karakterin çevresinde dönerek dirseğin göğüslüğe uzaklığını ve botun dizden bileğe uzanan kısmını inceleyin. **Kılıç** seçerseniz **4** ile kalkanı ileri sürüp kılıçla karşılık verebilirsiniz. **5** veya **Düello** ile meydandaki dövüşü başlatın. **Boşluk** ile durdurup zaman çubuğunu sürükleyin. Hareket sırasında fareyle sahneyi çevirdiğinizde kamera kontrolü size geçer. **5** ile sekansı bitirip **Meydan** görünümüne dönebilirsiniz.
 
 **Meydan** kahramanı, Ayazkan adlı ejderhayı ve Gırıh adlı goblini birlikte gösterir. Soldaki **Ejderha**, **Kanat açıklığı** ve **Goblin** düğmeleriyle yaratıkların ayrı kameralarına geçebilirsiniz. Canavar seçiliyken 1–4 tuşlarının işlevi değişir. Ejderha kükreyip ısırabilir, goblin pala savurabilir. Meydan'a dönünce karakterinizin ekipmanları korunur.
 
@@ -14,7 +16,11 @@ Açılışta Karan kılıç ve kalkanla bekler. **1** ile çapraz kesişi, ters 
 
 Telefonda sağ üstteki **Teçhizat** menüsünü açın. Görüntü takılıyorsa panelin altındaki **Görüntü · Yüksek** düğmesine basıp **Akıcı** seçeneğine geçin. Bu ayar gölgeleri kapatır, çizim çözünürlüğünü, kıl ve küçük taş sayısını düşürür. Ölçülen animasyon pozları cihazınızın kare hızı garantisi vermez.
 
-## Bu sürümde neyi kontrol edebilirsiniz?
+## Hareketleri inceleme
+
+- Kaval zırhı, dizle bilek arasında tek parça döner. Botun tabanı ayrı bir kemiğe bağlıdır. İnsan uzun bir hamlede ön tabana basarken topuğunu kaldırabilir. Vaşra pati üzerinde yük aktarır ve yüksek bileğini öne taşır.
+- Orak sapını taşıyan iki nokta gövdeyle hareket eder. Aralarında 45 cm vardır. El ve dirsek çözümü, ön kolun göğüslük için tanımlanan hacmin dışında kalmasına çalışır. Ekipmanı çıkarırken aynı pozu görmek için parçaları tek tek kapatın.
+- Orak veya kalkanla blok sırasında goblinin pala ağzı hareketli hedefe yönelir. Aynı diziyi **5** ile düelloda inceleyebilirsiniz.
 
 - **İnsan** ve **Yay** seçin. Sağ dirseği üstten ve yandan izleyin. Kirişe giden el göğüslüğün önünden geçer. **2** ile nişan alırken ok yanağa yaklaşır. **½ hız** ile bırakış sonrasında kiriş ve elin farklı yönlere gidişini inceleyin.
 - **Kılıç** seçiliyken **1** ve **4** hareketlerinde arka ayağın itişini, kalça ve omuzların dönüşünü, kılıcın takip ettiği yayı karşılaştırın. **2** sırasında kalkan baş ve göğse doğru çekilir. Kalkanın baktığı yön, sol ön kolun açısına göre sınırlandırılır.
@@ -88,6 +94,8 @@ node flight-test.mjs
 node duel-test.mjs
 node beast-test.mjs
 node contact-test.mjs
+node limb-test.mjs
+node parry-test.mjs
 node build.mjs
 node onizle.mjs
 ```
@@ -99,6 +107,10 @@ Kiriş ve yay hareketlerini `archery.js`, okun uçuşunu `flight.js`, alevleri `
 `tide.js` ejderhanın üç boyutlu parçalarını ve eklemlerini, `score.js` düello geçişlerini, `groom.js` içlik yakasını ve sakalı, `cloth.js` pelerinin rüzgâr ve dönüşlere verdiği tepkiyi, `optics.js` kamera efektlerini yönetir.
 
 ## Doğrulama
+
+`limb-test.mjs` 8.252 pozda kemik uzunluklarını ve botun ön tabanını kontrol eder. Bot astarının beş kesitinden toplam 326.720 köşe örneği alır. Dönüş sırasında köşelerin kaval eksenine uzaklığını ve eksen üzerindeki yerlerini ölçer. 181.544 ön kol örneğini göğüs için tanımlanan yaklaşık hacimle karşılaştırır. Test iki ırk ve iki bedeni, dört silah durumunda kapsar. Orak savunması saniyede 120, diğer hareketler 30 örnekle taranır.
+
+`parry-test.mjs` normal savunmada ve düelloda iki ırk, iki beden, iki darbe ve iki farklı gard için palanın seçilen temas noktasını ölçer. Bu programlanmış temaslar ve göğüs hacmi yaklaşık denetimlerdir. Her zırh süsünün ve dışarıdan yüklenen her parçanın tüm yüzeylerinde çarpışma çözülmez.
 
 `contact-test.mjs` 10.096 bilek örneğinde avuç ekseni ile ön kol arasındaki açıyı, kol kemiklerinin boyunu, ayağın yere göre yüksekliğini ve kalkanın yönünü sınar. Okçunun bekleme pozunda sağ dirseğin gövde merkezine yanal uzaklığını da ölçer. Ayrı 16 denemede saç ve miğfer görünürlüğünü kontrol eder. Bu ölçümler, eklemlerin hareket sınırlarını ve giysi temaslarını yaklaşık olarak denetler.
 

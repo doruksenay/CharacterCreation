@@ -1,9 +1,9 @@
 import {collar,stubble} from './groom.js'
 import {companion} from './feline.js'
-import {profile,seam,waistband,linedBoot,cuff,bootSkin} from './fit.js'
+import {profile,seam,waistband,linedBoot,cuff,bootSkin,placeGreave} from './fit.js'
 import {makeBow,archerPose} from './archery.js'
 import {makeShield} from './shield.js'
-import {motion,wristAngle} from './combat.js'
+import {motion} from './combat.js'
 import {socketLibrary} from './items.js'
 import * as T from 'three'
 const V=(...a)=>new T.Vector3(...a),Q=()=>new T.Quaternion(),X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1)
@@ -335,24 +335,38 @@ export function pose(actor,equipment,st,t,action,u){
  for(let o of [mesh.skin,mesh.lash,mesh.brow])o.morphTargetInfluences[0]=blink*.91
  let cut=action===1||action===4,block=action===2,dodge=action===3
  const base=j('spine05')
- const hip=base.clone().add(V(.002+.005*shift+sway*F,-(arch?.045:sw?.072:.046)-duck*.79+.002*breath-(cat?.049:0),-.019+step*F))
+ const hip=base.clone().add(V(.002+.005*shift+sway*F,-(arch?.039:sw?.055:.036)-duck*(cat?.52:.648)*F+.002*breath-(cat?.021:0),-.019+step*F))
  const hq=rot(.018+lean*.21,(sw?-.37:cat?-.251:-.187)+coil*.61+(anim.hipLead||0),.02+shift*.008+tilt*.37)
  const hipRest=p=>move(diff(p,base),hq,hip)
- // Plant at the intended foot support. The pelvis yields when a long step
- // would otherwise pull the rear ankle away from a planted boot.
+ // The support point is fixed through the stance. Rock about the front of
+ // the sole as weight transfers, instead of flexing the shin within the boot.
  const supports=new Map()
  let sink=0
+ const softMax=(a,b,r)=>Math.max(a,b)+Math.max(0,r-Math.abs(a-b))**2/(4*r)
  for(const s of [-1,1]){
   const side=s<0?'.R':'.L',H=j('upperleg01'+side),K=j('lowerleg01'+side),A=j('foot'+side)
-  const [stepZ,lift,sideShift]=anim.foot(s),angle=(s<0?-.56:.126)+coil*.041+(s>0?.91:-.51)*sideShift
-  const pad=V(((s<0?-.236:.222)*fit.stance+sideShift)*F,.001+lift*F,s*(sw?.183:.139)*F-.03+stepZ*F)
-  const ankle=pad.clone().add(V(0,cat?.198*F:A.y+(st.boots?.018:0),cat?-.078*F:0))
-  const len=H.distanceTo(K)+K.distanceTo(A)*fit.lowerLeg-.005
-  const reach=hipRest(H).sub(ankle)
-  sink=Math.max(sink,reach.y-Math.sqrt(Math.max(.001,len**2-reach.x**2-reach.z**2)))
-  supports.set(s,{pad,ankle,angle})
+  const [stepZ,lift,sideShift]=anim.foot(s)
+  const angle=(s<0?-.585:.158)+(s>0?.78:-.42)*sideShift
+  const pad=V(((s<0?-.236:.222)*fit.stance+sideShift)*F,.001+lift*F,s*(sw?.162:.128)*F-.024+stepZ*F)
+  const toeDir=V(Math.sin(angle),0,Math.cos(angle))
+  const rise=cat?.198*F:A.y+(st.boots?.018:0)
+  const toeLength=(st.boots?.184:.139)*F
+  const ankle=pad.clone().addScaledVector(Y,rise).addScaledVector(toeDir,cat?-.078*F:0)
+  const upper=H.distanceTo(K),lower=K.distanceTo(A)*fit.lowerLeg,thigh=hipRest(H)
+  const len=upper+lower-.012
+  const pole=V(s*(s<0?.76:.334)+coil*.046,0,1)
+  const pre=hinge(thigh,ankle,upper,lower,pole.clone()).sub(ankle)
+  const drive=Math.atan2(pre.dot(toeDir),pre.y)
+  const flex=T.MathUtils.smoothstep(drive,cat?.746:.438,cat?1.339:1.071)
+  const pitch=cat?0:.445*flex
+  const sole=pad.clone().addScaledVector(toeDir,toeLength*(1-Math.cos(pitch))).addScaledVector(Y,toeLength*Math.sin(pitch))
+  if(cat)ankle.addScaledVector(toeDir,.064*F*flex)
+  else ankle.copy(sole).addScaledVector(toeDir,rise*Math.sin(pitch)).addScaledVector(Y,rise*Math.cos(pitch))
+  const reach=thigh.sub(ankle)
+  sink=softMax(sink,reach.y-Math.sqrt(Math.max(.001,len*len-reach.x**2-reach.z**2)),.04)
+  supports.set(s,{pad,ankle,angle,pitch,sole,pole})
  }
- hip.y-=Math.min(.083,sink)
+ hip.y-=sink
  const waist=V(0,base.y+.092,0),hingeP=hipRest(waist)
  const cq=rot((cat?.099:.042)+.012*breath+lean*.78,(sw?-.375:sc?-.217:-.12)+coil+.012*shift,-.008+.008*shift+tilt)
  const torso=p=>move(diff(p,waist),cq,hingeP)
@@ -407,15 +421,68 @@ export function pose(actor,equipment,st,t,action,u){
  }
  const [defPos,syaw,spitch,sroll]=aim(anim.shield),defQ=rot(spitch,syaw,sroll)
  const defAxis=Y.clone().applyQuaternion(defQ)
- if(sw)center=aim(anim.tool)[0]
- if(sc){
-  const [p,yaw,angle,roll]=aim(anim.tool),elev=angle+.015*breath
-  center=p
-  axis=V(Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev))
-  // Smooth local basis through a thrust pointing straight into the camera.
-  toolQ=rot(Math.PI/2-elev,yaw,0).multiply(rot(0,roll,0))
+ const chestCenter=torso(ref(.998)),invChest=cq.clone().invert()
+ // Keep the swept gauntlet beyond the breastplate, including the cuff behind
+ // the fingers. The smooth radial floor avoids a catch on entering/leaving it.
+ const clear=(point,rx,rz)=>{
+   const q=diff(point,chestCenter).applyQuaternion(invChest)
+   const d=Math.hypot(q.x/(rx*width),q.z/(rz*depth))
+   const w=1-T.MathUtils.smoothstep(q.y/F,.463,.628)
+   if(d<1.08&&d>.0001){
+    const extra=d<=.92?1-d:(1.08-d)**2/.32
+    point.add(V(q.x,0,q.z).multiplyScalar(extra*w/d).applyQuaternion(cq))
+   }
  }
- const rightTurn=toolQ?.clone().multiply(rot(0,anim.roll??wristAngle(sc,action,u)))
+ if(sw){
+  center=aim(anim.tool)[0]
+  clear(center,.376,.338)
+  // Keep overhead follow-through clear of the ground on shorter bodies.
+  center.y=softMax(center.y,.868,.084)
+  if(off)clear(defPos,.358,.341)
+ }
+ if(arch){
+  const open=archery.phase.raise
+  const arc=.182*F*4*open*(1-open)
+  archery.hand.x-=arc;archery.seat.x-=arc;archery.fingers.x-=arc
+  const start=archery.fingers.clone()
+  clear(archery.fingers,.384,.36)
+  const fix=diff(archery.fingers,start)
+  archery.hand.add(fix);archery.seat.add(fix)
+ }
+ if(sc){
+  const [x,y,z,yaw,pitch,roll]=anim.tool
+  const across=T.MathUtils.smoothstep(1.59-yaw,.086,.562)
+  center=chestCenter.clone().add(V((x*.39-.046-.074*across)*F,y*F,z*F).applyQuaternion(cq))
+  toolQ=cq.clone().multiply(rot(Math.PI/2-pitch,yaw,0)).multiply(rot(0,roll,0))
+  axis=Y.clone().applyQuaternion(toolQ)
+ }
+ const shoulderAt=(s,socket)=>{
+  const a=torso(socket)
+  // The scapula can advance under the pauldron instead of dragging the
+  // humerus through the rigid breastplate during a cross-body reach.
+  const shift=V(s*(st.chest?.05:.027),0,sc?.052:arch?.037:.026).multiplyScalar(F)
+  return a.add(shift.applyQuaternion(cq))
+ }
+ // Rotate on the two-link elbow circle. This keeps both bone lengths exact
+ // and the wrist pinned while the elbow clears the chest. Use a supporting
+ // plane of the elliptical chest, with a margin for the leather and vambrace.
+ const clearHinge=(s,a,w,upper,lower,pole)=>{
+  const e=hinge(a,w,upper,lower,pole)
+  const local=diff(e,chestCenter).applyQuaternion(invChest)
+  const rx=.241*width+.082*F,rz=.215*depth+.082*F
+  const x=local.x/rx,z=local.z/rz
+  const d=Math.hypot(x,z)
+  if(d>=1.05||local.y>.604*F||d<.01)return e
+  const n=V(x/rx,0,z/rz).applyQuaternion(cq).normalize()
+  const axis=diff(w,a).normalize(),rad=diff(e,a).projectOnPlane(axis)
+  const tangent=V().crossVectors(axis,rad)
+  const need=(1.05-d)**2/(Math.max(.06,1.08-d))*.316*F*(1-T.MathUtils.smoothstep(local.y/F,.514,.604))
+  const accel=tangent.dot(n)
+  // Bounded damped correction toward the outside of the same elbow branch.
+  const r=need*accel/(accel*accel+.00082)
+  const spin=.65*Math.tanh(r/.65)
+  return e.addScaledVector(rad,Math.cos(spin)-1).addScaledVector(tangent,Math.sin(spin))
+ }
  function solveGrip(s,a,upper,lower){
    let e,w,palmQ,handle=arch?(s<0?archery.fingers:archery.hand):off&&s>0?defPos.clone():sw?center.clone():center.clone().addScaledVector(axis,sc?s*.225:0)
    const up=off&&s>0?defAxis:axis
@@ -425,7 +492,7 @@ export function pose(actor,equipment,st,t,action,u){
     // blade rotation through the forearm, with the thumb always toward the guard.
     const [,,,spin,bend,edge]=anim.tool
     const point=handle,reach=.084*F
-    pole=V(-.86-.32*anim.wind,-1.17,-.638)
+    pole=V(-1.146-.252*anim.wind,-1.17,-.638).applyQuaternion(cq)
     e=hinge(a,point,upper,lower+reach,pole.clone())
     const dir=diff(point,e).normalize()
     const knuckle=align(Z,dir).multiply(rot(0,0,spin))
@@ -434,7 +501,7 @@ export function pose(actor,equipment,st,t,action,u){
     const cushion=knuckle.clone().multiply(rot(bend*.689,0,0))
     const back=Z.clone().applyQuaternion(cushion).lerp(dir,.72).normalize()
     w=point.clone().addScaledVector(back,-reach)
-    e=hinge(a,w,upper,lower,pole)
+    e=clearHinge(s,a,w,upper,lower,pole)
     return {handle,e,w,palmQ,swordQ,knuckle:cushion}
    }
    if(off){
@@ -442,8 +509,8 @@ export function pose(actor,equipment,st,t,action,u){
     // from the elbow, then let the shield turn only within the hand's range.
     const reach=.081*F
     const retract=T.MathUtils.smoothstep(syaw,-.12,.84)
-    pole=V(.741-.962*retract,-1.16,-.882-.922*retract)
-    e=hinge(a,handle,upper,lower+reach,pole)
+    pole=V(1.68,-.992,-.702-.855*retract).applyQuaternion(cq)
+    e=clearHinge(s,a,handle,upper,lower+reach,pole)
     const fore=diff(handle,e).normalize()
     w=handle.clone().addScaledVector(fore,-reach)
     const normal=Z.clone().applyQuaternion(defQ)
@@ -453,40 +520,50 @@ export function pose(actor,equipment,st,t,action,u){
     palmQ=frame(gripAxis,fore)
     return {handle,e,w,palmQ,faceQ}
    }
+   if(sc)pole=V(s*(s<0?.718:1.12),-1.23,-.558).applyQuaternion(cq)
    if(arch){
     const lift=archery.phase.raise
-    pole=s<0?V(-1.59,-.52+.847*lift,.26-1.27*lift):V(.886,-.64,-.137)
+    pole=s<0?V(-1.59,-.52+.847*lift,.26-1.27*lift).lerp(V(-1.48,-.577,.73).applyQuaternion(cq),1-lift):V(.886,-.64,-.137)
    }
    e=hinge(a,handle,upper,lower+.084,pole.clone())
    for(let i=0;i<4;i++){
     let forward=diff(handle,e).normalize()
+    if(sc)forward.addScaledVector(Z.clone().applyQuaternion(cq),.388)
     let projected=forward.clone().projectOnPlane(up).normalize()
  
-    palmQ=s<0&&!arch?rightTurn:frame(up,projected)
+    palmQ=frame(up,projected)
     if(arch&&s<0)palmQ=align(Z,forward).multiply(rot(0,0,.09*archery.phase.raise))
+    if(sc){
+     // Offset the shaft diagonally along the closed fingers during a swing.
+     const bias=diff(handle,e).normalize().dot(up)
+     palmQ.multiply(rot(-.25*bias,0,0))
+    }
     w=move(V(s*.013,0,-.076*F),palmQ,handle)
-    e=hinge(a,w,upper,lower,pole.clone())
+    e=clearHinge(s,a,w,upper,lower,pole.clone())
    }
    return {handle,e,w,palmQ}
  }
  // Project into the common reachable volume without changing grip spacing.
  if(center){
   for(let k=0;k<7;k++){
+   let projected=false
    for(let sign of (sc||off||arch?[-1,1]:[-1])){
-    const side=sign<0?'.R':'.L',sh=j('upperarm01'+side),lc=j('lowerarm01'+side),a=torso(sh)
+    const side=sign<0?'.R':'.L',sh=j('upperarm01'+side),lc=j('lowerarm01'+side),a=shoulderAt(sign,sh)
     const upper=sh.distanceTo(lc),lower=lc.distanceTo(j('wrist'+side))
     const {w}=solveGrip(sign,a,upper,lower),reach=diff(w,a),over=reach.length()-(upper+lower)*.961
     if(over>.00001){
+      projected=true
       const correction=reach.normalize().multiplyScalar(-over)
       if(arch){
        archery.fingers.add(correction);archery.hand.add(correction);archery.seat.add(correction)
       }else (off&&sign===1?defPos:center).add(correction)
     }
    }
+   if(!projected)break
   }
   if(sw){
    const shoulder=j('upperarm01.R'),elbow=j('lowerarm01.R')
-   const result=solveGrip(-1,torso(shoulder),shoulder.distanceTo(elbow),elbow.distanceTo(j('wrist.R')))
+   const result=solveGrip(-1,shoulderAt(-1,shoulder),shoulder.distanceTo(elbow),elbow.distanceTo(j('wrist.R')))
    toolQ=result.swordQ;axis=Y.clone().applyQuaternion(toolQ)
   }
   if(arch)equipment.bow.update(archery)
@@ -494,7 +571,7 @@ export function pose(actor,equipment,st,t,action,u){
   at(find(sc?'W2':'W1'),toolQ,center,V(),.25)
   if(off){
     const sh=j('upperarm01.L'),el=j('lowerarm01.L')
-    const q=solveGrip(1,torso(sh),sh.distanceTo(el),el.distanceTo(j('wrist.L'))).faceQ
+    const q=solveGrip(1,shoulderAt(1,sh),sh.distanceTo(el),el.distanceTo(j('wrist.L'))).faceQ
     at(equipment.shield,q,defPos)
   }
   trail.tip=center.clone().addScaledVector(axis,sc?.878:.826)
@@ -505,30 +582,22 @@ export function pose(actor,equipment,st,t,action,u){
  for(let s of [-1,1]){
   const side=s<0?'.R':'.L',p=k=>j(k+side)
   const H=p('upperleg01'),K=p('lowerleg01'),A=p('foot'),hipJ=hipRest(H)
-  const {pad,ankle,angle}=supports.get(s)
+  const {pad,ankle,angle,pitch,sole,pole}=supports.get(s)
   const thighLength=H.distanceTo(K),calfLength=K.distanceTo(A)*fit.lowerLeg
-  const len=hipJ.distanceTo(ankle)
-  if(len>thighLength+calfLength-.005){
-   const d=ankle.clone().sub(hipJ);ankle.y=hipJ.y-Math.sqrt(Math.max(.001,(thighLength+calfLength-.005)**2-d.x*d.x-d.z*d.z))
-  }
-  const knee=hinge(hipJ,ankle,thighLength,calfLength,V(s*(s<0?.455:.239)+coil*.072,0,1))
+  const knee=hinge(hipJ,ankle,thighLength,calfLength,pole)
   const thighQ=align(diff(K,H),diff(knee,hipJ)),lowerQ=align(diff(A,K),diff(ankle,knee))
   atBone('thigh'+side,H,hipJ,thighQ)
   at(bones['calf'+side],lowerQ,knee,K,1,fit.lowerLeg,1)
-  atBone('foot'+side,A,ankle,rot(0,angle))
+  atBone('foot'+side,A,ankle,rot(pitch,angle))
   const boot=find('L1_Greave_'+s)
-  at(boot.userData.base,rot(cat?.197:0,angle),pad.clone().add(V(0,cat?.039*F:0,cat?-.018:0)),V(0,.0055,0),F*fit.boot,F,F*fit.boot)
-  const bend=boot.userData.hock
-  if(cat)at(bend,rot(.076,angle),ankle.clone().lerp(pad.clone().lerp(knee,.415),.364),V(0,.215,.008),F*1.042,F,F*1.052)
-  else {bend.position.copy(boot.userData.base.position);bend.quaternion.copy(boot.userData.base.quaternion);bend.scale.copy(boot.userData.base.scale)}
-  at(boot.userData.cap,rot(.032,angle),knee,V(0,.5,.004),F)
+  placeGreave(boot,sole,ankle,knee,angle,fit,pitch)
   if(cat)actor.species.legs[s<0?0:1](pad,ankle,knee,angle,F,st.boots,st.pants)
-  feet.push({pad,knee,ankle,angle})
+  feet.push({pad,knee,ankle,angle,hip:hipJ,pitch,sole})
   const sleeve=find('A1_Sleeve'+s)
   let shoulder=p('upperarm01'),el=p('lowerarm01'),wr=p('wrist')
   let upper=el.distanceTo(shoulder),lower=el.distanceTo(wr)
   const armed=arch||sc||sw&&(s<0||off)
-  let a=torso(shoulder),e,w,handQ,handle,palmQ,knuckle
+  let a=shoulderAt(s,shoulder),e,w,handQ,handle,palmQ,knuckle
   if(armed){
    ;({handle,e,w,palmQ,knuckle}=solveGrip(s,a,upper,lower))
    grips.push(handle)
@@ -538,7 +607,7 @@ export function pose(actor,equipment,st,t,action,u){
    let from=palm(diff(p('finger3-1'),wr),diff(p('finger2-1'),p('finger5-1')))
    handQ=(knuckle||palmQ).clone().multiply(from.invert())
   }else{
-   let open=st.shoulder?.117:.082
+   let open=st.shoulder?.143:.116
    const ready=sw?.454*wind+.546*(anim.guard||0):wind
    let free=V(s*(open+.011*shift)+.016,-(upper+lower-.048),.095+.016*breath)
    free.lerp(V(s*.014,-.088,.382),ready)
@@ -549,7 +618,7 @@ export function pose(actor,equipment,st,t,action,u){
    if(sw&&s===1)free.x+=(wind-(anim.guard||0))*.055
    if(free.length()>(upper+lower)*.978)free.setLength((upper+lower)*.978)
    w=move(free,cq,a)
-   e=hinge(a,w,upper,lower,V(.29*s,-.23,-1).applyQuaternion(cq))
+   e=clearHinge(s,a,w,upper,lower,V(.79*s,-.23,-.804).applyQuaternion(cq))
    let dir=diff(w,e).normalize().lerp(V(-s*.067,-1,.135),.52*(1-ready))
    const rest=palm(diff(p('finger3-1'),wr),diff(p('finger2-1'),p('finger5-1')))
    palmQ=palm(dir,V(.26*s,.81*ready,1-ready))
@@ -602,8 +671,8 @@ export function pose(actor,equipment,st,t,action,u){
   at(latch,qFore.clone().slerp(qCuff,.46),w,V(),F*(st.gloves?1.05:.97),F,F*(st.gloves?1.05:.97))
   const sleeveEnd=s<0?.34816:.33046
   at(br,qFore,e,V(),.211*F,(e.distanceTo(w)-.006*F)/sleeveEnd*.25,.211*F)
-  const pivot=torso(V(s*.226*width,ref(1.473).y,.002))
-  const mantle=cq.clone().slerp(align(V(0,-1,0),diff(e,a)),.32)
+  const pivot=torso(V(s*.238*width,ref(1.473).y,.002)).addScaledVector(diff(a,torso(shoulder)),.47)
+  const mantle=align(V(0,-1,0).applyQuaternion(cq),diff(e,a)).slerp(Q(),.54).multiply(cq)
   for(let id of ['K3_Mantle_','M05_Mantle_'])at(find(id+s),mantle,pivot,V(s*.904,5.892,0),.25*width,F*.25,depth*.25)
  }
  equipment.items.apply(st,fit,actor)

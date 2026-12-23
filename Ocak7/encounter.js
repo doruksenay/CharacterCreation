@@ -57,23 +57,32 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
    fireLight.intensity=.617+roar*6.47
   }else fireLight.intensity=0
   if(goblin.root.visible){
-   const [wind,strike,follow]=melee?attackPose(duo.x,[.726,1.216,1.982,2.595]):
+   const [wind,strike,follow]=melee?attackPose(duo.x,[.744,1.216,1.982,2.595]):
      attackPose(u*(act===1?2.54:act===2?2.14:act===3?1.32:2.08),
-      field&&!b?(act===2?[.789,1.301]:act===3?[.646]:act===4?[.604]:[]):
+      field&&!b?(act===2?[.813,1.329]:act===3?[.646]:act===4?[.604]:[]):
       g&&act===1?[.647,1.683]:g&&act===4?[.927]:[])
    const rest=st.weapon===2?.366:st.weapon===0?.792:.636
    goblin.root.position.set(field?(b?1.282:rest):0,0,field?.041:g&&act===3?-.271*ready:0)
    goblin.root.rotation.y=field?-1.388:0
    const response=(!b&&act===2?0:b?hitGob:field?smooth(elapsed,-.018,.054)*(1-smooth(elapsed,.065,.309)):0)
-   goblin.update(t,strike,g&&act===2?bump(u,.386,.103):response,wind,follow,g&&act===3?ready:0)
+   goblin.update(t,strike,g&&act===2?bump(u,.386,.103):response,wind,follow,g&&act===3?ready:0,field&&act===2&&!b)
   }
   spray.visible=field&&elapsed>=0&&elapsed<.232&&act!==3
-  if(spray.visible)phase.contact=(pose,shield)=>{
+  const blockTime=field&&!b&&act===2&&(st.weapon===0||st.shield&&st.weapon===1)
+    ?(u-(u<.5?.38:.621))*(duo?1.96:2.14):10
+  const block=smooth(blockTime,-.241,-.015)*(1-smooth(blockTime,.035,.225))
+  if(spray.visible||block>0)phase.contact=(pose,shield)=>{
    const age=hit(elapsed/.232)
    const at=pt=>pt.clone().applyQuaternion(hero.quaternion).add(hero.position)
    let center=b?dx?V(.562,3.491,-3.467):V(1.094,1.253,.118):V(.417,1.177,.049)
    const guard=pose.sh&&(act===2||act===4&&u<.46)
-   if(guard)center=at(V(-.036,.022,.164).applyQuaternion(shield.quaternion).add(pose.sh))
+   if(block>0){
+    const stop=guard?at(V(-.028,.046,.179).applyQuaternion(shield.quaternion).add(pose.sh)):
+      at(pose.grips[0].clone().lerp(pose.grips[1],.56))
+    const edge=goblin.block(stop,block,guard)
+    if(!spray.visible)return
+    center=stop.lerp(edge,.5)
+   }else if(guard)center=at(V(-.036,.022,.164).applyQuaternion(shield.quaternion).add(pose.sh))
    else if(!b&&pose.trail.tip){
     const line=new T.Line3(at(pose.trail.base),at(pose.trail.tip))
     const point=line.closestPointToPoint(center,true,V())

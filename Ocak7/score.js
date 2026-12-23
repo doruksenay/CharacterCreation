@@ -32,9 +32,9 @@ export function attackPose(t,hits){
  let w=0,s=0,f=0
  for(let h of hits){
   const k=t-h
-  w+=span(k,-.568,-.191,-.171,.017)
-  s+=span(k,-.193,.009,.021,.235)
-  f+=span(k,.021,.229,.236,.53)
+  w=Math.max(w,span(k,-.457,-.198,-.184,-.015))
+  s=Math.max(s,span(k,-.193,-.009,.028,.219))
+  f=Math.max(f,span(k,.036,.191,.226,.454))
  }
- return [w,s,f]
+ return [w*(1-s),s,f*(1-w)]
 }

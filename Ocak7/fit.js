@@ -74,7 +74,7 @@ export function linedBoot(parent,skeleton){
 }
 // A shared three-joint greave skeleton follows foot, hock and knee on every boot.
 export function bootSkin(y,ids,weights,i){
- const a=T.MathUtils.smoothstep(y,.089,.224),b=T.MathUtils.smoothstep(y,.216,.49)
+ const a=T.MathUtils.smoothstep(y,.055,.153),b=T.MathUtils.smoothstep(y,.158,.227)
  weights[i]=1-a;weights[i+1]=a*(1-b);weights[i+2]=b
  ids[i+1]=1;ids[i+2]=2
 }
@@ -88,4 +88,31 @@ export function cuff(root){
  }
  for(const c of o.children)c.castShadow=c.receiveShadow=true
  return o
+}
+
+// The coordinates here are in the boot's bind space, spindle +Y, toe +Z.
+// The entire shaft is a single rigid segment. Only the short leather gussets
+// at the ankle and (on digitigrade feet) the hock blend adjacent segments.
+export function placeGreave(boot,pad,ankle,knee,yaw,fit,pitch=0){
+ const {base,hock,cap}=boot.userData,{cat,F}=fit
+ const toe=new T.Vector3(Math.sin(yaw),0,Math.cos(yaw))
+ const rise=new T.Vector3(0,1,0)
+ function segment(bone,low,high,lo,hi,radial){
+  const up=high.clone().sub(low),height=up.length()
+  up.normalize()
+  const lateral=new T.Vector3().crossVectors(up,toe).normalize()
+  const front=new T.Vector3().crossVectors(lateral,up)
+  bone.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(lateral,up,front))
+  bone.scale.set(radial,height/(hi-lo),radial)
+  bone.position.copy(low).addScaledVector(up,-lo*bone.scale.y).addScaledVector(front,-.004*radial)
+ }
+ base.quaternion.setFromEuler(new T.Euler(pitch,yaw,0,"YXZ"))
+ base.scale.set(F*fit.boot,F,F*fit.boot)
+ base.position.copy(pad).sub(new T.Vector3(0,.0055*F,.004*base.scale.z).applyQuaternion(base.quaternion))
+ const atHock=cat?.189:.100
+ segment(cap,ankle,knee,atHock,.5,F*(cat?1.075:1))
+ if(cat)segment(hock,pad.clone().addScaledVector(rise,.087*F),ankle,.092,atHock,F*1.101)
+ else {
+  hock.position.copy(cap.position);hock.quaternion.copy(cap.quaternion);hock.scale.copy(cap.scale)
+ }
 }

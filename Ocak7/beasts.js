@@ -321,9 +321,9 @@ function goblin(scene,put){
  for(let e of eyes)batch(e)
  shadow(root,0,0,2.494,1.88)
  for(let s of [-1,1])shadow(root,s*.311,.082,.524,.752)
- function update(t,slash,hurt,wind=0,follow=0,duck=0){
+ function update(t,slash,hurt,wind=0,follow=0,duck=0,parry=false){
   const base=sin(2.269*t),step=slash*.13+follow*.055-hurt*.082-wind*.067
-  torso.rotation.set(.092+.022*base+.209*slash-.232*hurt-.114*wind+.197*duck,.102*cos(1.571*t)+.671*slash+.86*follow-.597*wind-.527*hurt,-.054-.14*slash-.122*follow+.139*wind+.097*hurt)
+  torso.rotation.set(.092+.022*base+(parry?.119:.209)*slash-.232*hurt-.114*wind+.197*duck,.102*cos(1.571*t)+(parry?.262:.671)*slash+(parry?.343:.86)*follow-(parry?.261:.597)*wind-.527*hurt,-.054-.14*slash-.122*follow+.139*wind+.097*hurt)
   torso.position.set(-.046*wind+.051*follow+.027*base,.649-.043*wind-.052*slash-.093*duck,step).sub(V(0,.649,0).applyQuaternion(torso.quaternion))
   lift.position.set(0,-.012*wind-.018*slash-.053*duck,.28*step)
   lift.rotation.y=.32*torso.rotation.y-.19*follow
@@ -332,10 +332,39 @@ function goblin(scene,put){
   for(let eye of eyes)eye.scale.y=1-.878*Math.max(0,1-Math.abs((t+1)%3.79-1.79)/.099)-.07*hurt
   arm.rotation.set(-.164+.068*sin(t*1.95)-1.075*slash-1.738*wind+.035*follow+.38*hurt,.181+.411*slash-.58*wind+.421*follow,-.423-.067*sin(t)+.486*slash-.623*wind+.796*follow)
   elbow.rotation.set(-.236-.102*sin(2.03*t)-.739*wind+.602*slash+.42*follow,.127+.373*follow,-.089-.143*wind-.185*slash)
+  if(parry){
+   // Take the shorter overhand line when the opponent is braced.
+   arm.rotation.set(-.164+.068*sin(t*1.95)-.78*slash-1.248*wind-.098*follow,.181+.164*slash-.167*wind,-.423-.067*sin(t)+.326*slash+.155*wind+.136*follow)
+   elbow.rotation.set(-.236-.102*sin(2.03*t)-.384*wind+.296*slash,.127+.183*follow,-.089+.12*wind)
+  }
   idle.rotation.set(-.147+.09*base+.577*slash-.494*wind-.638*hurt,-.127+.34*wind,.253+.37*slash+.141*hurt)
   freeElbow.rotation.set(-.327-.73*wind-.37*hurt+.043*base,-.195-.48*wind,.064+.311*follow)
  }
- return {root,head,update}
+ // Aim the actual hooked edge at the moving block, in the goblin's chest
+ // frame. Both lever lengths are constant. Blend in before contact and release
+ // into the authored recovery, never stretching the arm toward a distant target.
+ function block(target,w,shielded){
+  const end=torso.worldToLocal(target.clone()).sub(arm.position)
+  const d=Math.max(.01,end.length())
+  // Meet a close guard farther up the cutting edge so the elbow can fold.
+  const slide=shielded?1-T.MathUtils.smoothstep(d,.317,.61):0
+  const point=V(-.353,.477+.012*slide,.681-.15*slide)
+  const upper=elbow.position,fore=point.clone().add(blade.position)
+  const a=upper.length(),b=fore.length(),axis=end.divideScalar(d)
+  const reach=T.MathUtils.clamp(d,b-a+.008,a+b-.004)
+  const along=(a*a+reach*reach-b*b)/(2*reach)
+  const joint=axis.clone().multiplyScalar(along)
+   .addScaledVector(V(-1,.54,-.12).projectOnPlane(axis).normalize(),Math.sqrt(Math.max(0,a*a-along*along)))
+  const dest=axis.multiplyScalar(reach).sub(joint)
+  const upperQ=new T.Quaternion().setFromUnitVectors(upper.clone().normalize(),joint.normalize())
+  const bladeQ=new T.Quaternion().setFromUnitVectors(fore.normalize(),dest.normalize())
+  const sword=arm.quaternion.clone().multiply(elbow.quaternion).slerp(bladeQ,w)
+  arm.quaternion.slerp(upperQ,w)
+  elbow.quaternion.copy(arm.quaternion).invert().multiply(sword)
+  return blade.localToWorld(point.clone())
+ }
+ return {root,head,update,block}
+
 }
 export function creatures(scene,data,grain,map){
  lightMap=map
