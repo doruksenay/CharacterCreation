@@ -1,0 +1,45 @@
+KIYI MUHAFIZLARI  /  KÖZSOY
+Golden Scene 01
+
+Hızlı inceleme
+Kozsoy.html dosyasını çıkarıp güncel Chrome, Firefox veya Edge ile açın.
+WebGL 2 ve donanım hızlandırması önerilir. Sayfa internetsiz çalışır.
+Tam boy, portre ve zırh görünümlerinde fareyle sürükleyerek açıyı,
+tekerlekle mesafeyi ayarlayın. Gelgit düğmesi yalnız kılıcı gösterir.
+Donanım menüsü kılıcı, omuzları ve pelerini açıp kapatır.
+Renk örnekleri zırhın iki mine malzemesini günceller.
+
+Blender sahnesi
+Kozsoy.blend Blender 4.3.2 ile oluşturuldu. Numpad 0 ile kameradan bakın.
+Guardian tam boy, Portrait baş, Regalia gövde detay kamerasıdır.
+Vault, ışıklı kemeri ve platformu içerir. KOZSOY nesnesinin altındaki
+numaralı gruplar karakteri ve donanım parçalarını içerir.
+Çalışma sahnesinde 1 birim 25 cm olarak tasarlandı. GLB aktarımında
+kök ölçeği 0,25 ile metreye çevrildi. Boynuzlar dahil boy yaklaşık 1,66 m.
+
+Model dosyaları
+Kozsoy.glb karakteri donanımıyla taşır. Gelgit.glb ayrı bir silahtır.
+Silahın orijini avuç merkezinde, yerel eksi Y ekseni uca doğrudur.
+Harici dosya takarken karakterin içindeki 11 GELGIT grubunu gizleyin.
+GLB malzemeleri temel renk, metal ve pürüzlülük değerlerini kullanır.
+Blender'a özgü işlemsel malzemeler ve sunum seti yalnız .blend dosyasındadır.
+
+Kapsam
+Bu model, tek bir sunum pozu ve yakın plan görünüşü için üretilmiştir.
+İskelet, hareket, yüz sürgüleri, UV doku atlası ve düşük ayrıntı
+sürümleri yoktur. Görünmeyen bölgelerde parçalar kesişebilir.
+Önceki hareket denemesindeki modeller bağımsızdır.
+
+Tekrar üretim
+Blender betikleri forge.py, set.py, studio.py sırasıyla aynı Python
+bağlamında çalışır. export.py kayıtlı .blend sahnesinin bir kopyasını
+geçici olarak birleştirip GLB yazar. beauty.py üç kamerayı render eder.
+Betikler çalışma ortamındaki yolları kullanır. Başka bir cihazda önce
+/workspace/Golden ve /tmp yollarını uyarlayın.
+Web görüntüleyici Three.js r174 ve GLTFLoader kullanır. MIT lisansı
+HTML içinde gömülüdür. Blender Cycles çıktısında Intel Open Image
+Denoise ile gürültü giderildi.
+
+Görüntüleyiciyi yeniden üretmek için Node 22 ile viewer klasöründe
+npm ci ve ardından node build.mjs çalıştırın. Hazır HTML dosyası
+bu adımlar olmadan da açılır.

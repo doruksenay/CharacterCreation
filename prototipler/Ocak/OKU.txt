@@ -1,0 +1,56 @@
+KÜL GEÇİDİ  /  KÖZSOY
+
+Görüntüleyici
+Kul-Gecidi.html dosyasını indirip güncel bir WebGL 2 tarayıcısında açın. İnternet gerekmez.
+Tam boy, miğfer, zırh, kavrama ve silah için beş inceleme açısı var. Donanım panelinde
+iki zırh ve iki silah arasında serbestçe geçin. Kavrama modunda aynı kamera konumunda
+iki silahın el ile temasını görebilirsiniz. Fare veya dokunarak döndürün, tekerlekle
+ya da iki parmakla yakınlaşın. Metal omuzlukları ve pelerini ayrı ayrı gizleyebilirsiniz.
+Renkler Mercan'da mineyi, Kül Nöbeti'nde yün parçaları etkiler.
+
+Blender 4.3.2
+Ocak/Gecit.blend içinde üst çubuktaki sahne seçicisinde dört kombinasyon bulunur.
+01 Kül Nöbeti ve orak, 02 Kül Nöbeti ve Gelgit, 03 Mercan ve orak, 04 Mercan ve Gelgit.
+Ortak parçalar bağlıdır. Birinin geometrisini değiştirmek onu kullanan diğer sahnelere de yansır.
+Ash ve Sword kameraları tam boy, Grip el, Visor baş, Field üst gövde için ayarlanmıştır.
+Sahnede 1 birim 25 cm, GLB dosyalarında 1 birim 1 metre. Kök ölçeği korunmalıdır.
+
+Modeller
+Kul.glb       Kül Nöbeti ve orak, 728.480 üçgen
+Mercan.glb    Mercan ve Gelgit, 413.784 üçgen
+Orak.glb      Avuç merkezi orijinli, 1,75 m
+Gelgit.glb    Avuç merkezi orijinli, 1,01 m
+Katalog.glb   Görüntüleyicinin tüm seçeneklerini birlikte saklar. Bu dosyayı doğrudan
+              açarsanız iki zırh ve iki silah bir arada görünür. İnceleme için ilk
+              iki karakter modelini veya Blender dosyasını kullanın.
+
+Yerel +Y yönü GLB silahlarının ucuna gider. Tekil GLB'yi başka bir elde kullanırken
+orijini kavrama merkezine yerleştirin, ölçeği iki kez uygulamayın. G1_Grip ile
+W1_Gelgit ve W2_Tirpan aynı dönüşümle yerleşir. Kök ölçeğini taşıyan harici
+bir silahı yeniden ölçeklenmiş ebeveyn altına alırken dünya ölçeğini koruyun.
+
+Ölçüm
+verify_grip.py iki son karakter GLB dosyasını okur. Dört parmak hizasının her birinde
+eksen çevresine 360 ışın atar. Eldivenin iç yüzeyi ile sapın dış yüzeyi arasındaki
+radyal mesafeyi ölçer. Temas.txt içindeki negatif değerler yerel iç içe geçme,
+pozitif değerler boşluktur. Hedef parmakların sapı sarmasıdır. Eklemlerin arasındaki
+her boşluğun sıfırlanması beklenmez. Bu ölçüm hareketli tutuşu doğrulamaz.
+Betik için Python 3, numpy, scipy ve embreex gerekir.
+
+Kapsam
+Bunlar sabit pozlu, miğferli sunum modelleridir. Yüz, rig, animasyon, düşük ayrıntı
+sürümleri ve hareket sırasında çarpışma düzeltmeleri bu sürümde yok.
+GLB'deki malzemeler ve köşe renkleri ile tarayıcıdaki ayrıntı gölgelendiricisi,
+Blender'ın işlemsel kaplamaları ve Cycles ışığından farklı görünebilir.
+Yüksek üçgen sayısı nedeniyle donanım hızlandırması önerilir.
+
+Kaynak
+Hazır dosyaları kullanmak için yeniden üretim gerekmez. Python betikleri Linux üretim
+ortamına aittir. Blender ile make.py için SAVE=1, SHOTS=- seçildiğinde Ocak.blend
+üretilir. Bu ara dosyada export.py betiği /tmp/arsenal.glb yazar. pack.py, embreex
+ile köşe gölgelendirmesini hesaplar, ayrı GLB dosyaları ile /tmp/packed.glb üretir.
+Sonuncusu Katalog.glb olarak kullanılır. Ocak.blend üzerinde shoot.py işlemsel aşınmayı
+ekleyip Sahne.blend yazar. Sahne.blend üzerinde organize_scenes.py dört sahneyi
+Gecit.blend olarak düzenler. Görüntüler Blender Cycles ile render edildi. Gürültüyü
+azaltmak için Intel Open Image Denoise kullanıldı. HTML dosyasını tekrar derlemek
+için Node 22 ile viewer dizininde npm ci, ardından node build.mjs çalıştırın.

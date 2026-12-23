@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Közsoy · Kül Geçidi</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;color:#e8e3da;background:#0a0e11;font:14px system-ui}#stage{position:fixed;inset:0;background:linear-gradient(0deg,#0c1114 3%,transparent 23%),radial-gradient(ellipse at 45% 28%,#697477,#3b474c 32%,#1b2429 55%,#0a0d11 85%)}
+canvas{position:absolute;inset:0;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#stage:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#050a11cf,transparent 13%,transparent 88%,#160d0722)}
+header,footer,aside,nav,#busy{position:fixed;z-index:1}header{top:6%;left:4.5%;pointer-events:none}h1{font:normal clamp(41px,5vw,95px)/1.04 Georgia;margin:.21em 0 .17em;letter-spacing:-.045em;color:#f4ecdd}
+b{font-size:10px;font-weight:600;color:#dfbc83;letter-spacing:2.6px}small{color:#c5cccd;letter-spacing:.05em}aside{top:38%;left:4.5%;display:grid;gap:2px}
+button{touch-action:manipulation;cursor:pointer;transition:.2s;font:inherit;color:#c6cdcf;background:transparent;border:1px solid #adbbbb38;border-radius:2px;padding:11px 16px}
+button:hover,button:focus-visible{color:#ffdc9d;border-color:#c79c59}
+button.on{color:#ffdea6;border-color:#ae8f60;background:#47392ca6}
+aside button{text-align:left;border-color:transparent;border-left:1px solid #82909288;background:linear-gradient(90deg,#10151999,transparent);width:154px;border-radius:0}
+aside button.on{border-color:transparent;border-left-color:#f8c578;background:linear-gradient(90deg,#62482f9e,transparent)}
+nav{top:25%;right:4.5%;width:185px;padding:18px 16px;border-top:1px solid #ceb08a88;border-bottom:1px solid #ceb08a55;background:linear-gradient(90deg,#090e12b8,#0f151ace)}
+nav button{width:100%;font-size:13px;display:flex;align-items:center;text-align:left;justify-content:space-between;padding:9px 11px;margin:4px 0}
+nav button.on:after{content:'◆';font-size:9px}
+aside b,nav b{display:block;margin:12px 0}
+nav b:first-child{margin-top:0}hr{border:none;border-top:1px solid #8f82795c;margin:16px 0 12px}
+footer{left:4.5%;bottom:4%;width:91%;display:flex;justify-content:space-between;align-items:center}footer button{background:#10161acc}
+#busy{top:48%;width:100%;text-align:center;pointer-events:none;color:white}
+#palette{display:flex;gap:13px;margin:15px 0 0 1px}#palette button{width:23px;height:23px;padding:0;border:2px solid #091321;outline:1px solid #fff4;border-radius:50%;margin:0}#palette button.on{outline-color:#f1c778}#palette button:after{content:none}
+@media(max-width:900px),(max-aspect-ratio:1/1){
+header{top:2.4%;left:4%}header h1{font-size:29px}header small,aside b,nav b,footer small,nav hr{display:none}header b{font-size:9px;letter-spacing:1px}
+nav{width:auto;right:3%;top:1.5%;text-align:right;display:grid;grid-template-columns:auto auto;gap:4px;background:transparent;border:0;padding:0}
+nav>button{width:auto;display:block;font-size:11px;padding:5px 9px;margin:0;background:#10161a88;text-align:center}nav>button.on:after{display:none}
+#palette{grid-column:span 2;justify-content:center;margin:5px 0;gap:14px}#palette button{width:18px;height:18px}
+aside{left:3%;width:94%;top:auto;bottom:9%;display:flex;justify-content:center}aside button{padding:10px 2px;width:20%;text-align:center;font-size:12px;background:#141e25;border:1px solid #fff2}footer{bottom:2%}footer button{font-size:12px;padding:8px 12px}}
+@media(max-height:610px) and (orientation:landscape){nav{top:4%;right:2%}aside{display:grid;left:2%;top:28%;width:auto;bottom:auto}aside button{width:96px;font-size:11px;padding:5px}footer{bottom:3%}header{top:3%;left:2%}}
+</style></head>
+<body>
+<div id="stage"></div><header><b>K Ü L　G E Ç İ D İ</b><h1 id="title">Közsoy</h1><small id="sub">Kül Nöbeti　/　Orak</small></header>
+<aside id="angles"><b>İNCELE</b><button class="on">Tam boy</button><button>Miğfer</button><button>Zırh</button><button>Kavrama</button><button>Silah</button></aside>
+<nav><b>ZIRH SETİ</b><button class="on" id="ash">Kül Nöbeti</button><button id="sea">Mercan</button><b>SİLAH</b><button id="scythe" class="on">Orak</button><button id="sword">Gelgit</button><hr><button class="on" id="shoulder">Omuzluk</button><button class="on" id="cape">Pelerin</button>
+<div id="palette"><button title="Özgün" aria-label="Özgün" class="on" style="background:#875438"></button><button title="Lacivert" aria-label="Lacivert" style="background:#263d63"></button><button title="Yosun" aria-label="Yosun" style="background:#405443"></button><button title="Kül" aria-label="Kül" style="background:#414348"></button></div></nav>
+<footer><button id="spin">↻　Döndür</button><small>Sürükle ve çevir　 ·　 Yakınlaşmak için kaydır</small><button id="reset">Sıfırla</button></footer>
+<div id="busy">3D sahne yükleniyor…</div><script id=data type=application/octet-stream>MODELDATA</script>
+<script>LIBRARY</script></body></html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Közsoy · Kıyı Muhafızları</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;color:#f1e7d3;background:#060b10;font:14px system-ui}#stage{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 33%,#39434a,#131e29 38%,#070c13 69%,#030609)}
+canvas{position:absolute;inset:0;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#stage:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#050a11eb,transparent 17%,transparent 90%,#090b1144)}
+header,footer,aside,nav,#busy{position:fixed;z-index:1}
+header{top:7%;left:5%;pointer-events:none}h1{font:normal clamp(41px,5.3vw,96px)/1.1 Georgia;margin:.14em 0 .17em;letter-spacing:-.04em}
+b{font-size:11px;color:#e7bd79;letter-spacing:3px}small{color:#c4c5c8;letter-spacing:.05em}
+aside{top:41%;left:5%;display:grid;gap:6px}aside b{margin-bottom:10px}button{touch-action:manipulation;cursor:pointer;transition:.23s;font:inherit;color:#d3d9dd;background:#0d161fa8;border:1px solid #adbbbb28;border-radius:3px;padding:11px 20px}
+button:hover,button.on,button:focus-visible{color:#ffdc9d;border-color:#c79c59;background:#44342299}
+aside button{text-align:left;border-color:transparent;border-left:1px solid #677684;background:transparent;width:140px;border-radius:0}
+aside button.on{border-color:transparent;border-left-color:#f8c578;background:linear-gradient(90deg,#734d273d,transparent)}
+nav{top:38%;right:5%;width:149px}nav button{margin:5px 0;width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 13px;font-size:13px}nav button:after{content:'◇';font-size:16px}nav button.on:after{content:'◆';font-size:14px}
+nav b{display:block;margin-bottom:14px}footer{left:5%;bottom:4%;width:90%;display:flex;justify-content:space-between;align-items:center}
+#busy{top:47%;width:100%;text-align:center;pointer-events:none;color:#d5b77f}
+#palette{display:flex;gap:9px;margin-top:18px}#palette button{width:28px;height:28px;padding:0;border:2px solid #091321;outline:1px solid #fff4;border-radius:50%}#palette button.on{outline-color:#f1c778}#palette button:after{content:none}
+@media(max-width:850px),(max-aspect-ratio:1/1){
+header{top:3%;left:5%}header h1{font-size:34px}header small,aside b,nav b,footer small{display:none}nav{width:auto;right:4%;top:2%;text-align:right}nav>button{width:auto;display:inline-flex;font-size:11px;padding:7px;gap:6px}nav>button:after,nav button.on:after{display:none}#palette{justify-content:end;margin:3px 0;gap:12px}#palette button{width:19px;height:19px}
+aside{left:4%;width:92%;top:auto;bottom:9%;display:flex;justify-content:center}aside button{padding:9px 3px;width:24%;text-align:center;font-size:13px;background:#141e25;border:1px solid #fff2}footer{bottom:2%}footer button{font-size:12px;padding:8px 12px}
+} @media(max-width:530px){header b{font-size:8px;letter-spacing:2px}header h1{font-size:29px}nav>button{padding:5px;font-size:10px}}
+</style></head>
+<body>
+<div id="stage"></div><header><b>KIYI MUHAFIZLARI</b><h1 id="title">Közsoy</h1><small id="sub">Körfez nöbetçisi</small></header>
+<aside id="angles"><b>İNCELE</b><button class="on">Tam boy</button><button>Portre</button><button>Zırh</button><button>Gelgit</button></aside>
+<nav><b>DONANIM</b><button class="on" id="sword">Kılıç</button><button class="on" id="shoulder">Omuzluk</button><button class="on" id="cape">Pelerin</button>
+<div id="palette"><button title="Petrol" aria-label="Petrol" class="on" style="background:#167787"></button><button title="Yakut" aria-label="Yakut" style="background:#982c36"></button><button title="Mor" aria-label="Mor" style="background:#614494"></button><button title="Obsidyen" aria-label="Obsidyen" style="background:#242434"></button></div></nav>
+<footer><button id="spin">↻　Döndür</button><small>Çevirmek için sürükle　 ·　 Yakınlaşmak için kaydır</small><button id="reset">Görünümü sıfırla</button></footer>
+<div id="busy">Sahne hazırlanıyor…</div>
+<script id=data type=application/octet-stream>MODELDATA</script>
+<script>LIBRARY</script>
+</body></html>

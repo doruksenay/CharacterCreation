@@ -1,0 +1,10 @@
+Kul.glb axis coincidence verified
+y 40.2 mm: rays 360/360, within 1 mm 212, minimum -0.60 mm, median 0.23 mm, maximum 13.12 mm
+y 13.0 mm: rays 353/360, within 1 mm 212, minimum -0.60 mm, median -0.01 mm, maximum 22.00 mm
+y -13.8 mm: rays 343/360, within 1 mm 207, minimum -0.58 mm, median -0.04 mm, maximum 20.49 mm
+y -37.8 mm: rays 330/360, within 1 mm 206, minimum -0.58 mm, median -0.05 mm, maximum 20.55 mm
+Mercan.glb axis coincidence verified
+y 40.2 mm: rays 360/360, within 1 mm 212, minimum -0.60 mm, median 0.23 mm, maximum 13.12 mm
+y 13.0 mm: rays 353/360, within 1 mm 212, minimum -0.60 mm, median -0.01 mm, maximum 22.00 mm
+y -13.8 mm: rays 343/360, within 1 mm 207, minimum -0.58 mm, median -0.04 mm, maximum 20.49 mm
+y -37.8 mm: rays 330/360, within 1 mm 206, minimum -0.58 mm, median -0.05 mm, maximum 20.55 mm

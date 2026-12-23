@@ -1,0 +1,19 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Insan bones=13 clips=["Idle", "Slash", "Walk"]
+ ┖╴Insan
+    ┠╴Skeleton3D
+    ┃  ┠╴Body
+    ┃  ┠╴Face
+    ┃  ┠╴Armor
+    ┃  ┠╴Pads
+    ┃  ┠╴@BoneAttachment3D@5
+    ┃  ┃  ┖╴Gelgit2
+    ┃  ┃     ┖╴Gelgit
+    ┃  ┖╴@PhysicalBoneSimulator3D@4
+    ┖╴AnimationPlayer
+
+Ayelfi bones=13 clips=["Idle", "Slash", "Walk"]
+Kozsoy bones=13 clips=["Idle", "Slash", "Walk"]
+tip min y [0.06835228204727, 0.19256466627121, -0.19830965995789] tip min z [0.0404267013073, 0.02882009744644, 0.06479170918465] tip max z [1.21951961517334, 1.25276970863342, 1.14585983753204]
+SAMPLES 369 max offset (m) 0.0
