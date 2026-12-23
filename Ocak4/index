@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Kül Geçidi III • Teçhizat</title>
+<html lang="tr"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Kül Geçidi IV • Közkan</title>
 <meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <style>
 :root{--gold:#eac18a;--line:#d7bf9554;--paper:#f2ebdc;--fade:#bec2bf;--gap:clamp(18px,3.3vw,70px)}
@@ -102,12 +102,49 @@ button{border-radius:2px}
 #battle .queued{border-bottom:2px solid #ebc79a}
 @media(max-height:730px) and (min-width:861px){.tools button{padding:7px 10px}.rack{max-height:94%;overflow-y:auto}.rack label{margin:5px 0}.rack .slots button{padding-block:3px}#sequence{bottom:12vh}}
 @media(min-width:861px) and (max-width:970px){.rack{right:14px;width:214px}.tools,header,#sequence,footer{left:14px}.rack{padding-inline:9px}#battle{left:48%}}
+.rack.monstermode,#drawer[hidden]{display:none}
+#weapons{grid-template-columns:1fr 1fr 1.14fr 1fr}
+#weapons button{font-size:12px}
+#weapons button:last-child{order:1}#weapons button:nth-child(3){order:2}
+#fire,#target{width:100%;padding:5px 0;font-size:12px;margin-top:6px}
+#fire.on{background:linear-gradient(90deg,#862d1b88,#431d1766);border-color:#c26943;color:#ffbe8b}
+#fire:disabled{display:none}
+#target{color:#ffc484;background:#64463555}
+#angles button:nth-last-child(4){order:-2}
+#angles .mark{order:-3}
+#angles button:nth-last-child(3),#angles button:nth-last-child(2),#angles button:nth-last-child(1){order:-1}
+#angles button:nth-last-child(1){font-size:12px;color:#eacc9f}
+@media(min-width:861px) and (min-height:551px){
+ #angles{top:48%;width:144px}#angles button{padding:8px 11px}
+ #angles label{margin:15px 0 6px}
+ #angles .mark{margin-top:0}
+ .rack{max-height:90%;scrollbar-color:#b9976380 transparent}
+}
+@media(min-width:861px) and (max-height:770px){
+ #angles button{padding:5px 10px;font-size:12px}#angles{top:49%}#angles label{margin:8px 0 4px}
+ header{top:4vh}h1{font-size:40px}
+ .rack label{margin:6px 0 4px}
+ .rack .slots button{padding-block:3px}
+}
+@media(max-width:860px),(max-height:550px){
+ #angles{max-width:96vw;overflow:auto;scrollbar-width:none}
+ #angles button{font-size:11px;padding:7px 8px}
+}
+@media(max-width:550px) and (orientation:portrait){
+ #angles{width:96vw;flex-wrap:wrap;justify-content:center;row-gap:3px}
+ #angles button:nth-last-child(-n+4){flex-basis:23%;padding:6px 0;font-size:10px}
+ #angles button{flex-basis:18%;padding:5px 1px}
+}
+#quality{width:100%;font-size:11px;border:0;background:none;color:#ddc49a;padding:3px}
+#quality:hover{background:#cfa1631c}
+#quality[aria-pressed=true]{color:#b2d4bd}
+@media(max-height:670px) and (min-width:861px){#angles button{padding:4px 10px}#angles{top:48%}#angles label{margin-top:5px}}
 </style></head>
 <body>
 <div id="stage"></div><div id="veil"></div>
 <main>
-<header><div class="brand">KÜL GEÇİDİ</div><h1 id="title">Seren</h1><div id="sub"></div></header>
-<nav class="tools" id="angles"><label>İncele</label><button>Tam boy</button><button>Yüz</button><button>Zırh</button><button>Tutuş</button><button>Silah</button></nav>
+<header><div class="brand">KÜL GEÇİDİ  IV</div><h1 id="title">Seren</h1><div id="sub"></div></header>
+<nav class="tools" id="angles"><label>İncele</label><button>Tam boy</button><button>Yüz</button><button>Zırh</button><button>Tutuş</button><button>Silah</button><label class="mark">Karşılaşma</label><button>Meydan</button><button>Ejderha</button><button>Goblin</button><button>Kanat açıklığı</button></nav>
 <button id="drawer">Teçhizat</button>
 <div class="rack" id="rack">
 <label>Irk ve beden</label>
@@ -115,8 +152,11 @@ button{border-radius:2px}
 <div class="split" style="margin-top:5px" id="sex"><button>Erkek</button><button>Kadın</button></div>
 <div class="split" id="groom" style="margin-top:5px"><button id="hair">Saçı değiştir</button><button id="beard">Sakal</button></div>
 <label>Zırh seti</label><div class="split" id="armor"><button>Kül Nöbeti</button><button>Mercan</button></div>
-<label>Ana el</label><div class="split" id="weapons"><button>Orak</button><button>Kılıç</button><button>Silahsız</button></div>
+<label>Ana el</label><div class="split" id="weapons"><button>Orak</button><button>Kılıç</button><button>Silahsız</button><button>Yay</button></div>
+<button id="target" hidden>Hedef · Goblin</button>
+
 <div id="offhand"><span>Sol el</span><button id="shield">Siper kalkanı</button></div>
+<button id="fire">Kızıl alev</button>
 <label>Parçalar</label>
 <div class="slots" id="slots"></div>
 <div class="split" style="margin-top:10px"><button id="strip">Tümünü çıkar</button><button id="dress">Tümünü giy</button></div>
@@ -125,6 +165,7 @@ button{border-radius:2px}
 <input type="file" accept=".glb" id="model" hidden>
 <div id="message">Yukarı yön +Y, ön yüz +Z. Silahlarda Grip noktası önerilir.</div><div id="added"></div></details>
 <div id="palette"><button style="background:#884a30" aria-label="Özgün renk"></button><button style="background:#384f69" aria-label="Lacivert"></button><button style="background:#37503c" aria-label="Yosun"></button><button style="background:#222529" aria-label="Füme"></button><button id="reset">Sıfırla</button></div>
+<button id="quality" title="Çözünürlüğü ve gölge kalitesini değiştir">Görüntü · Yüksek</button>
 </div>
 <div id="sequence"><div class="take"><button id="loop">Tekrar</button><button id="slow">½ hız</button><output id="phase">Bekleme</output></div><input id="time" aria-label="Hareket konumu" type="range" min="0" max="1000" value="0"></div>
 <footer><button id="clean" title="Menüyü gizle (H). Çift tıklayarak geri dön.">Gizle</button><button id="spin">Döndür</button><button id="stop" title="Duraklat (Boşluk)">Duraklat</button></footer>

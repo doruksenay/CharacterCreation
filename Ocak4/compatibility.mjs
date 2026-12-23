@@ -71,3 +71,23 @@ for(const slot of Object.keys(slots)){
  set.items.clear(slot)
 }
 console.log('Test edilen yuva sayısı',Object.keys(slots).length)
+// Test real bow deformation with a separate GLB in all four body configurations.
+const obj=(await model('Karayel.glb')).scene
+assert.equal(obj.children[0].userData.slot,'bow')
+const load=set.items.add(obj,'bow','Karayel',actors)
+assert.equal(load.created.length,2)
+let frames=0
+for(let sex of [0,1])for(let race of [0,1])for(let armor of [0,1]){
+ const st={...state,sex,race,armor}
+ wear(st,'bow')
+ for(let i=0;i<=20;i++){
+  const p=draw(st,1,i/20)
+  const n=load.created[0],g=n.children[0].geometry
+  for(let k of [0,Math.floor(g.attributes.position.count*.5)])assert(Number.isFinite(g.attributes.position.getY(k)))
+  assert(n.getWorldPosition(new T.Vector3()).distanceTo(p.grips[1])<.00001)
+  assert.equal(set.bow.root.visible,true)
+  frames++
+ }
+}
+set.items.clear('bow')
+console.log('Harici Karayel yayı',frames,'poz')

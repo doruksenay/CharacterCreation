@@ -1,0 +1,21 @@
+Poz sayısı 9760
+En büyük eldiven / sap merkezi farkı (mm) 2.498001805406602e-13
+En büyük bilek / önkol farkı (mm) 1.1604353567155542e-12
+Kalkan sapma (mm) 0
+En alçak silah ucu örneği (m) 0.20106976789086506
+Komşu örnekler arasında en büyük silah dönüşü (radyan) 0.7161844409719152
+Alaca + Siper + Lâl Kanat 440 poz, en büyük Grip hatası (mm) 0
+Test edilen yuva sayısı 15
+Harici Karayel yayı 168 poz
+{
+  n: 8408,
+  arch: 2516,
+  grip: 2.2330736244036897e-15,
+  wglove: 0,
+  maxErr: 2.5438405243138006e-16,
+  boot: 5.551115123125783e-17,
+  fore: 0.0060000000000003054,
+  peak: 0.46918656822968374,
+  peakBow: 0.16973415173986905
+}
+Yay atışları 32 Hedef merkezine en büyük ok ucu uzaklığı (m) 0.07791239684274454

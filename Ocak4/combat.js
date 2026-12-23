@@ -1,3 +1,4 @@
+import {archPhase} from './archery.js'
 // Animation in actor space. Distances are metres. Angles are in radians.
 // 1 alternating cuts, 2 high guard and two impacts, 3 disengage, 4 stagger and counter.
 export const lengths=[1,2.54,2.14,1.32,2.08]
@@ -103,7 +104,7 @@ const guard=[
  [.499,.195,1.258,.372,.192,-.143,.317],[.632,.158,1.34,.428,.043,-.23,.091],
  [.746,.401,1.161,.239,.866,-.055,-.23],[.862,.318,1.171,.214,.688,-.154,-.135]]
 ]
-export function motion(st,action,u){
+function sample(st,action,u){
  let sc=st.weapon===0
  const pos=key([0,0,0,0,0,0],[sc?scytheBody:swordBody,defense,retreat,counter][action-1]||[],u)
  const tool=key(sc?[.011,1.168,.346,1.334,.605,.08]:[-.314,.964,.203,-.61,-.811,.07],(sc?reap:sword)[action-1]||[],u)
@@ -119,4 +120,40 @@ export function motion(st,action,u){
  const turn=pos[0],lag=level*.063*Math.sin(18*u)+turn*.067
  const wind=action===1?wave(u,.12,.22,.85,.965):action===4?wave(u,.132,.296,.786,.97):level
  return {pos,tool,shield,foot,level,pulse,lag,wind}
+}
+
+// Time-symmetric low-pass interpolation across adjacent keys. Reaches exact idle at both ends.
+export function motion(st,action,u){
+ if(st.weapon===3&&action!==3){
+  const a=archPhase(action,u),r=a.raise,k=a.recoil,x=wave(u,.026,.267,.847,1)
+  return {pos:[-.216-.649*r-.094*k,.056*x+.013*r,.057-.102*r-.058*k,.054*r,-.029*r,.038*r],
+   tool:[],shield:[0,0,0,0,0,0],wind:r,level:r,lag:k*.066-.047*r,pulse:k,
+   foot:s=>s<0?[-.096*x,.111*x*(1-x),.02*x]:[.114*x,.17*x*(1-x),-.042*x]}
+ }
+ if(!action)return sample(st,action,0)
+ const src=sample(st,action,u)
+ const h=Math.min(action===4?.017:.012,u*.449,(1-u)*.449)
+ const taps=[-2,-1,1,2].map(i=>sample(st,action,u+i*h))
+ for(const k of ['tool','shield','pos'])src[k]=src[k].map((v,i)=>
+  (taps[0][k][i]+taps[3][k][i]+4*(taps[1][k][i]+taps[2][k][i])+6*v)/16)
+ return src
+}
+// Authored forearm roll relative to the weapon. A projected elbow alone has no unique
+// solution when the shaft is parallel to the forearm. Keep the palm on the same branch.
+const twists=[
+ [[.088,-69],[.167,-96],[.23,-76],[.3,-98],[.42,-35],[.475,-38],[.562,-183],[.61,-218],[.66,-172],[.756,-99],[.806,-136],[.894,-81]],
+ [[.109,-107],[.22,-145],[.364,-178],[.495,-124],[.57,-117],[.668,-137],[.781,-120],[.911,-75]],
+ [[.113,-112],[.23,-164],[.426,-137],[.673,-115],[.773,-89],[.914,-62]],
+ [[.076,-87],[.19,-151],[.322,-121],[.481,-86],[.621,-151],[.662,-136],[.732,-212],[.808,-94],[.874,-51]]
+]
+const cuts=[
+ [[.061,71],[.166,151],[.248,133],[.32,259],[.425,312],[.511,397],[.588,453],[.65,425],[.718,365],[.761,404],[.81,376],[.894,399],[.939,400]],
+ [[.088,-11],[.172,-49],[.305,-31],[.401,-68],[.528,-34],[.632,36],[.759,-58],[.871,14]],
+ [[.098,-19],[.233,-82],[.389,-119],[.46,-105],[.559,-24],[.646,8],[.779,28],[.919,57]],
+ [[.119,-46],[.247,47],[.39,116],[.523,161],[.593,198],[.671,178],[.724,144],[.783,187],[.862,168],[.949,83]]
+]
+export function wristAngle(sc,action,u){
+ const start=sc?-58:84,end=!sc&&action===1?444:start
+ if(!action)return start*Math.PI/180
+ return spline([[0,start],...(sc?twists:cuts)[action-1],[1,end]],u)[0]*Math.PI/180
 }

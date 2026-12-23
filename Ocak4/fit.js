@@ -64,11 +64,28 @@ export function linedBoot(parent,skeleton){
   let y=p.getY(i)
   p.setZ(i,p.getZ(i)*1.043-.006)
   const k=smoothstep(y,.103,.467)
-  wt[4*i]=1-k;wt[4*i+1]=k;ids[i*4+1]=1
+  bootSkin(y,ids,wt,i*4)
  }
  g.setAttribute('skinIndex',new T.BufferAttribute(ids,4));g.setAttribute('skinWeight',new T.BufferAttribute(wt,4))
  const m=new T.MeshStandardMaterial({color:0x352722,roughness:.684,side:T.DoubleSide})
  m.name='Greave lining'
  const o=new T.SkinnedMesh(g,m);o.frustumCulled=false;o.castShadow=o.receiveShadow=true
  parent.add(o);o.bind(skeleton,new T.Matrix4())
+}
+// A shared three-joint greave skeleton follows foot, hock and knee on every boot.
+export function bootSkin(y,ids,weights,i){
+ const a=T.MathUtils.smoothstep(y,.089,.224),b=T.MathUtils.smoothstep(y,.216,.49)
+ weights[i]=1-a;weights[i+1]=a*(1-b);weights[i+2]=b
+ ids[i+1]=1;ids[i+2]=2
+}
+export function cuff(root){
+ const o=new T.Group();root.add(o)
+ const leather=new T.MeshStandardMaterial({color:0x382623,roughness:.72}),wire=new T.MeshStandardMaterial({color:0xaf773a,roughness:.45,metalness:.74})
+ const rows=[[.022,-.039],[.033,-.031],[.038,-.022],[.039,-.012],[.041,.002],[.041,.019],[.039,.027],[.039,.025],[.032,.036],[.021,.041],[0,.042]]
+ let a=new T.Mesh(new T.LatheGeometry(rows.map(p=>new T.Vector2(...p)),32),leather);o.add(a)
+ for(let y of [-.016,.006,.017]){
+  let b=new T.Mesh(new T.TorusGeometry(y<0?.0394:.041,.0019,6,30),wire);b.rotation.x=1.5708;b.position.y=y;o.add(b)
+ }
+ for(const c of o.children)c.castShadow=c.receiveShadow=true
+ return o
 }

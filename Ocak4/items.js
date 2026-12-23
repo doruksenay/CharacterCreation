@@ -1,9 +1,10 @@
 // Items are authored once, facing +Z with +Y up. We align a grip marker for tools
 // or the envelope of a slot for armour. None of the entries depend on species.
+import {bootSkin} from './fit.js'
 import * as T from 'three'
 const v=(...a)=>new T.Vector3(...a)
 export const slots={
- sword:['Kılıç','W1'],scythe:['Orak','W2'],shield:['Kalkan','D1'],
+ sword:['Kılıç','W1'],scythe:['Orak','W2'],shield:['Kalkan','D1'],bow:['Yay'],
  helm:['Miğfer','H1'],collar:['Atkı','K4'],chest:['Göğüslük','K1','M02'],shoulder:['Omuzluk','K3','M05'],
  arms:['Kolluk','A2'],gloves:['Kavrama eldiveni','G1','G2'],belt:['Kemer','K2','M04'],skirt:['Eteklik','K6','M07'],
  pants:['Pantolon'],boots:['Botlar','L1'],cape:['Pelerin','12']
@@ -11,6 +12,7 @@ export const slots={
 export function wear(st,slot){
  if(slot==='sword'||slot==='shield'){st.weapon=1;if(slot==='shield')st.shield=true}
  else if(slot==='scythe'){st.weapon=0;st.shield=false}
+ else if(slot==='bow'){st.weapon=3;st.shield=false}
  else st[slot]=true
 }
 function bounds(root){
@@ -69,8 +71,7 @@ function garment(source,slot,box,reference,flip){
   const ids=new Uint16Array(p.count*4),weights=new Float32Array(p.count*4)
   if(boot){
    for(let k=0;k<p.count;k++){
-    const blend=T.MathUtils.smoothstep(p.getY(k),.105,.47)
-    ids[4*k+1]=1;weights[k*4]=1-blend;weights[k*4+1]=blend
+    bootSkin(p.getY(k),ids,weights,k*4)
    }
   }else{
    const r=reference.geometry.attributes,pts=r.position
@@ -104,6 +105,7 @@ export function socketLibrary(scene,kit){
   const item=entries.get(slot);if(!item)return
   for(const [o,visible] of item.hidden)o.visible=visible
   for(const o of item.created){o.removeFromParent();if(slot==='pants'||slot==='boots')o.traverse(a=>a.geometry?.dispose())}
+  if(slot==='bow'){kit.bow.replace(null);kit.displayBow.replace(null)}
   entries.delete(slot)
  }
  function add(source,slot,name,actors){
@@ -121,7 +123,9 @@ export function socketLibrary(scene,kit){
   const record={name,hidden:[],created:[]};entries.set(slot,record)
   function hide(o){record.hidden.push([o,o.visible]);o.visible=false}
   try{
-   if(slot==='pants'){
+   if(slot==='bow'){
+    record.created.push(kit.bow.replace(source),kit.displayBow.replace(source))
+   }else if(slot==='pants'){
     for(const a of actors)record.created.push(garment(source,slot,box,a.mesh.pants,false))
    }else{
     const ids=slots[slot].slice(1),targets=kit.gear.children.filter(o=>ids.includes(o.name.match(/^[A-Z]?\d+/)?.[0]))
@@ -150,6 +154,7 @@ export function socketLibrary(scene,kit){
      const obj=slot==='boots'?garment(source,slot,box,mount,flip):linked(source,slot,box,mount,flip,refs.get(mount))
      record.created.push(obj);old.forEach(hide)
     }
+    if(slot==='sword')record.line=swordLine(record.created[0])
     if(slot==='chest')kit.find('M03').children.forEach(hide)
     if(slot==='shoulder')kit.find('K5').children.forEach(hide)
    }
@@ -162,4 +167,33 @@ export function socketLibrary(scene,kit){
   if(actor)actor.mesh.pants.visible=st.pants&&!lower
  }
  return {add,clear,entries,apply}
+}
+// Sample the middle of each horizontal slice of the blade in grip space.
+// This keeps the flame on swept blades, without requiring a second shape per sword.
+function swordLine(pivot){
+ pivot.updateWorldMatrix(true,true)
+ const inv=pivot.matrixWorld.clone().invert(),p=v(),triangles=[]
+ let peak=0
+ pivot.traverse(o=>{
+  if(!o.isMesh)return
+  const g=o.geometry,buf=g.attributes.position,mat=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld)
+  const a=Array.from({length:buf.count},(_,i)=>{
+   const q=v().fromBufferAttribute(buf,i).applyMatrix4(mat);peak=Math.max(peak,q.y);return q
+  })
+  const ix=g.index?.array||null
+  for(let i=0;i<(ix?ix.length:buf.count);i+=3){
+   const vert=k=>a[ix?ix[k]:k]
+   triangles.push([vert(i),vert(i+1),vert(i+2)])
+  }
+ })
+ return Array.from({length:21},(_,i)=>{
+  const y=peak*(.243+.746*i/20),box=new T.Box3()
+  for(const tri of triangles){
+   for(let k=0;k<3;k++){
+    const a=tri[k],b=tri[(k+1)%3]
+    if((a.y>=y)!==(b.y>=y))box.expandByPoint(p.lerpVectors(a,b,(y-a.y)/(b.y-a.y)))
+   }
+  }
+  return box.isEmpty()?v(0,y,0):box.getCenter(v())
+ })
 }

@@ -146,7 +146,12 @@ export function companion(actor,data){
    const point=part(paw,new T.ConeGeometry(.009,.037,10),claw,x,.024,z+.054)
    point.rotation.x=1.82
   }
-  return (p,h,k,angle,size,boot)=>{
+  const cuff=part(creature,new T.LatheGeometry([[.052,-.033],[.066,-.026],[.075,-.021],[.076,.015],[.079,.021],[.074,.028],[.067,.035]].map(v=>new T.Vector2(...v)),32),mat(0x392c26))
+  const rim=part(cuff,new T.TorusGeometry(.075,.0028,6,32),steel);rim.rotation.x=1.5708;rim.position.y=.011
+  return (p,h,k,angle,size,boot,pants)=>{
+   cuff.visible=pants&&!boot
+   cuff.position.copy(k).lerp(h,.461);cuff.quaternion.setFromUnitVectors(unitY,k.clone().sub(h).normalize())
+   cuff.scale.set(size*1.03,size,size*1.138)
    paw.visible=!boot
    paw.position.copy(p);paw.rotation.y=angle;paw.scale.setScalar(size)
    const a=p.clone().add(v(0,.063*size,.008)),d=h.clone().sub(a)

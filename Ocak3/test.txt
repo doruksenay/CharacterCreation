@@ -1,8 +1,0 @@
-Poz sayısı 9760
-En büyük eldiven / sap merkezi farkı (mm) 2.618455766672135e-13
-En büyük bilek / önkol farkı (mm) 1.117140368961273e-12
-Kalkan sapma (mm) 0
-En alçak silah ucu örneği (m) 0.19935186112792014
-Komşu örnekler arasında en büyük silah dönüşü (radyan) 0.9512268248290697
-Alaca + Siper + Lâl Kanat 440 poz, en büyük Grip hatası (mm) 0
-Test edilen yuva sayısı 14
