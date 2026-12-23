@@ -1,0 +1,7 @@
+* text=auto
+*.bin binary
+*.glb binary
+*.blend binary
+*.hdr binary
+*.jpg binary
+*.bvh -text

@@ -1,0 +1,14 @@
+node_modules/
+.godot/
+__pycache__/
+*.py[cod]
+*.blend[0-9]*
+.DS_Store
+.env
+.env.*
+npm-debug.log*
+/Kul-Gecidi*.html
+/Darbe-Atolyesi*.html
+/prototipler/Kul-Gecidi.html
+/prototipler/Kozsoy.html
+/prototipler/shapes.json
