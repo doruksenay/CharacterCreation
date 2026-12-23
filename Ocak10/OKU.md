@@ -1,27 +1,36 @@
-# Kül Geçidi IX • Ayazkan
+# Kül Geçidi X • Ayazkan
 
 HTML tek başına çalışır. Bütün yerleşik modeller, animasyonlar, kod ve dokular dosyanın içindedir. WebGL 2 destekli, donanım hızlandırması açık güncel bir masaüstü tarayıcısı önerilir. Yerel HTML dosyalarının kapalı olduğu ortamlarda dosyayı bir HTTP sunucusundan da açabilirsiniz.
 
-## Baş üstü orak darbesi
+## Tepe darbesi
 
-Meydan görünümünde **1** ile orak serisini başlatın. İlk darbe ve bitirişte karakter geriye yüklenir, ellerini kaldırır, kalça ve omuzları öne sürerek orağı başının üzerinden indirir. İkinci harekette sap alçaktan ters yönde döner. **4** ile karşı saldırının bitirişini, **5** ile bütün düelloyu izleyebilirsiniz.
+Demo, Demir’i Kül Nöbeti zırhı, miğfer ve iki elli orakla meydanda gösterir. **1** veya **Tepe darbesi** tek bir ağır saldırı oynatır. Kamera ilk açıldığında karakteri yandan gösterir. Fareyle döndürdüğünüzde yakınlaşmayı siz kontrol edersiniz. **H** arayüzü gizler ve geri getirir. **Miğfer** seçimini parçalar listesinden kaldırabilirsiniz.
 
-**½ hız** ile ağır çekimi açın. **Boşluk** tuşuyla durdurup çizgiyi sürükleyebilirsiniz. **H** ile arayüzü gizleyin. **V** klasik zamanlama ve eski hareket yoluna geçer. Klasik yol VII sürümündendir. Karşılaştırma videosu ise doğrudan VIII ve IX sürümlerinin gerçek zamanlı sahnelerinden aynı kamerayla kaydedildi.
+- **V** veya üstteki **Ağır vuruş** düğmesi, tek vuruş ile IX sürümündeki üçlü seri arasında geçiş yapar. Düğmedeki yazı seçili modu gösterir. **1** bu modu oynatır.
+- **2** savunma, **3** geri adım, **4** karşı saldırı, **5** önceki düello koreografisidir. Düelloda orak serisi korunur. Yeni tepe darbesini tek başına izlemek için düelloyu bitirip ağır vuruş modunda **1** tuşuna basın.
+- **Tekrar** döngüyü açar. **½ hız** ile ağır çekime geçin. **Boşluk** ile durdurun veya zaman çubuğunu sürükleyin. **M** sesleri açıp kapatır. Sesleri başlatmak için bir hareketi düğmeyle ya da tuşla oynatın. **Q** görüntü kalitesini değiştirir.
+- İkinci çekimi görmek için Vaşra ve Kadın’ı seçin. Miğferi çıkarın, Mercan zırhını ve Kış kürkünü seçin. Meydan'a dönüp **1** tuşuna basın.
 
-İlk vuruşta Demir’in orak ucunun yerden yüksekliği 2,20 metreden 0,46 metreye iner. VIII sürümünde aynı nokta 1,56 metreden 1,00 metreye iniyordu. Karşılaştırma, temasın 458 ms öncesi ile 342 ms sonrası arasındaki yükseklik farkını kullanır. Buradaki uç, bıçağın kıvrımındaki kesici noktadır. Sapın tepesindeki süs daha yukarı çıkar.
+### Tek darbe nasıl çalışıyor
 
-`chop-test.mjs` iki ırk ve iki bedende seri saldırı, karşı saldırı ve düellodaki toplam 24 baş üstü darbeyi kontrol eder. Her darbeyi saniyede 120 örnekle inceler. Ön elin baştan yukarıda olmasını, iki elin arasındaki mesafenin sabit kalmasını, bıçağın dikey hareket miktarını ve temas yönünü sınar. Ölçümler sanal model koordinatlarındadır.
+1. `overhead.js` içindeki 2,36 saniyelik harekette kalça ağırlığı önce geriye alır. Ön ayak ileri çıkar, taban yere oturur ve kalça göğüsten önce dönmeye başlar. Göğüs ve sap eğrileri ayrı örneklenir. Sapın yönü, omuz dönüşünden bağımsızdır. `rig.js` iki eli aynı sap üzerinde 45 cm arayla çözer. Hareket elle belirlenmiş ana pozlar ve ters kinematik kullanır.
+2. `bake-impact.mjs --heavy` her ırk ve beden için bir temas hesaplar. Yerleşik orakta dört temas da goblinin baş ağındaki üçgenlerle bulundu. Her kaydın konumu, hızı ve yönü `heavy.json` dosyasındadır. 240 Hz ile üretilen bu tablo sahneye özeldir. Başka şekilli bir orak veya bağımsız hareket eden bir hedef için yeniden hesaplanmalıdır.
+3. `dynamics.js` temasta zaman akışını 71 ms boyunca yavaşlatır. Bıçak inerken goblin kolunu kaldırır, darbe gövdeye ve başa yansır, ardından goblin iki kısa adımla uzaklaşır. `stagger.js` diz ve ayakları, `ground.js` toprak parçacıklarını, `sound.js` adım ve darbe seslerini yönetir. Hareketi azaltma tercihi açıksa kamera tepkisi kapanır.
+4. Kütleler ve esneklik birer tasarım parametresidir. Tekli vuruşta etkin orak kütlesi 4,24 kg, hedef kütlesi 16 kg ve geri sekme katsayısı 0,12 seçildi. Ekrandaki m/s, temasta bıçak üzerindeki noktanın hızını verir. N·s cinsinden itki yalnızca yüzeye dik hız bileşeninden hesaplanır. Bunlar sanal koordinatlardaki değerlerdir.
+5. `iron.js` orak ağzını ve zırh malzemelerini, `ruins.js` meydandaki taş kemerleri ve otları oluşturur. İnsan ve Vaşra önceki sürümün temel modellerini kullanır. Yeni hareketler karakter veya silah taramasına dayanmaz.
 
-## Vuruş karşılaştırması
+### Üçlü seri ve diğer silahlar
 
-Meydan'da **1** ile üçlü orak serisini başlatın. **Tekrar** düğmesiyle döngüyü açın. **V** veya **Darbe** düğmesi eski ve yeni zamanlama arasında geçiş yapar. **M** yeni vuruş seslerini açıp kapatır. Sesleri başlatmak için bir hareketi düğmeyle veya tuşla oynatın. Ekranda gösterilen hız bıçak üzerindeki temas noktasına aittir. İtki Newton-saniye cinsindendir. **½ hız** oynatmayı yavaşlatır. Sayılar hareketin normal hızını gösterir.
+Orak seçiliyken **V** ile **Üçlü seri** moduna geçin. İlk ve son vuruş yukarıdan gelir. İkinci vuruş ters yönde ilerler. `chop-test.mjs` bu serinin, karşı saldırının ve düellonun toplam 24 baş üstü darbesini denetler.
+
+Kılıç ve silahsız dövüşte **V** önceki zamanlama ile temas tabanlı zamanlama arasında geçiş yapar.
 
 - **Darbe · Eski** önceki yüklenme hareketini ve önceden belirlenmiş tepki zamanlarını kullanır. Ses, yeni darbe tepkisi ve ek kamera hareketi kapanır. İki görüntü aynı sahneyi, malzemeleri ve karakterleri kullanır.
 - **Darbe · Yeni** temas çevresinde hareket süresini yeniden dağıtır. Duruş, geri tepme, kıvılcım ve ses aynı olaya bağlanır. Kısa kamera tepkisi işletim sisteminde hareketi azalt seçeneği açıkken kapanır. Meydan dışındaki solo provada hedef olmadığı için temas freni ve goblin tepkisi yoktur.
 - Yenilikler orak, kılıç, kalkan darbesi ve yumrukla yapılan seri, karşı saldırı ve düello için geçerlidir. Kalkansız durumda kalkan darbesi üretilmez. Ok uçuşu ve pala blokları kendi zamanlamasını kullanır.
-- Ayrı çalışan **Darbe-Atolyesi-IX.html** ölçüm grafiğini ve ayarlanabilir kütle, açı ve hız hesabını içerir. Hesaplayıcı sahnedeki değerleri değiştirmez.
+- İsteğe bağlı `node lab.mjs` komutunun oluşturduğu **Darbe-Atolyesi-IX.html**, IX sürümündeki üçlü serinin ikinci kesişi için ölçüm grafiğini ve ayarlanabilir kütle, açı ve hız hesabını içerir. Hesaplayıcı sahnedeki değerleri değiştirmez.
 
-## Hesap ve sınırlar
+## Üçlü seride hesap ve sınırlar
 
 Demir'in ikinci orak kesişinde zaman eşlemesi öncesi 6,00 m/s, ilk temasın hemen öncesinde yaklaşık 9,30 m/s hız hesaplanır. Klasik modda aynı bıçak noktası 0,99 m/s hızla yüz modeline girer. Temas 1,274 saniye civarındadır. Önceki efekt zamanlayıcısı 0,59 × 2,54 = 1,499 saniyeye kurulmuştu. Yenide yüz kesişimi ve tepki başlangıcı yaklaşık 1,390 saniyedir. Bu sonuçlar model koordinatları metre olarak yorumlanan sanal ölçümlerdir.
 
@@ -37,7 +46,7 @@ Demir'in ikinci orak kesişinde zaman eşlemesi öncesi 6,00 m/s, ilk temasın h
 
 Demir, Kül Nöbeti zırhı ve iki elli orakla meydanda açılır. **2** ile iki darbeyi karşılayın. **½ hız** ve **Tekrar** ile savunmayı inceleyebilirsiniz. **Boşluk** ile durdurun. Zaman çubuğunun yaklaşık %38 ve %62 konumlarında pala ile orak sapının buluşmasını görebilirsiniz. **H** arayüzü açıp kapatır.
 
-**Tam boy** görünümünde **1** ile orak serisini başlatın. Karakterin çevresinde dönerek dirseğin göğüslüğe uzaklığını ve botun dizden bileğe uzanan kısmını inceleyin. **Kılıç** seçerseniz **4** ile kalkanı ileri sürüp kılıçla karşılık verebilirsiniz. **5** veya **Düello** ile meydandaki dövüşü başlatın. **Boşluk** ile durdurup zaman çubuğunu sürükleyin. Hareket sırasında fareyle sahneyi çevirdiğinizde kamera kontrolü size geçer. **5** ile sekansı bitirip **Meydan** görünümüne dönebilirsiniz.
+**Tam boy** görünümünde **1** ile seçili orak saldırısını başlatın. Karakterin çevresinde dönerek dirseğin göğüslüğe uzaklığını ve botun dizden bileğe uzanan kısmını inceleyin. **Kılıç** seçerseniz **4** ile kalkanı ileri sürüp kılıçla karşılık verebilirsiniz. **5** veya **Düello** ile meydandaki dövüşü başlatın. **Boşluk** ile durdurup zaman çubuğunu sürükleyin. Hareket sırasında fareyle sahneyi çevirdiğinizde kamera kontrolü size geçer. **5** ile sekansı bitirip **Meydan** görünümüne dönebilirsiniz.
 
 **Meydan** kahramanı, Ayazkan adlı ejderhayı ve Gırıh adlı goblini birlikte gösterir. Soldaki **Ejderha**, **Kanat açıklığı** ve **Goblin** düğmeleriyle yaratıkların ayrı kameralarına geçebilirsiniz. Canavar seçiliyken 1–4 tuşlarının işlevi değişir. Ejderha kükreyip ısırabilir, goblin pala savurabilir. Meydan'a dönünce karakterinizin ekipmanları korunur.
 
@@ -120,9 +129,12 @@ Node.js 24 ile proje klasöründe çalıştırın.
 npm ci
 node bake-impact.mjs --classic
 node bake-impact.mjs
+node bake-impact.mjs --heavy
+node power-test.mjs
+node overhead-test.mjs
+node stagger-test.mjs
 node impact-test.mjs
 node chop-test.mjs
-node lab.mjs
 node test.mjs
 node compatibility.mjs
 node motion-test.mjs
@@ -143,6 +155,8 @@ Kiriş ve yay hareketlerini `archery.js`, okun uçuşunu `flight.js`, alevleri `
 `tide.js` ejderhanın üç boyutlu parçalarını ve eklemlerini, `score.js` düello geçişlerini, `groom.js` içlik yakasını ve sakalı, `cloth.js` pelerinin rüzgâr ve dönüşlere verdiği tepkiyi, `optics.js` kamera efektlerini yönetir.
 
 ## Doğrulama
+
+`power-test.mjs` dört beden ve ırk birleşiminde 569’ar örneği inceler. İki elin baş hizasının üzerine çıkmasını, orak ucunun takip konumunu, ön ayağın darbe sırasındaki konumunu, kesintisiz yer desteğini, kemik boylarını ve temas yönünü denetler. `overhead-test.mjs` el dönüşü ile göğüs ve baş çevresindeki açıklığı beş harekette tarar. `stagger-test.mjs` goblinin deri ağırlıklarının toplamını, adımını ve bacak hareketi sırasında en uzun üçgen kenarını sınar. Sonuçlar `test.txt` dosyasındadır.
 
 `limb-test.mjs` 8.252 pozda kemik uzunluklarını ve botun ön tabanını kontrol eder. Bot astarının beş kesitinden toplam 326.720 köşe örneği alır. Dönüş sırasında köşelerin kaval eksenine uzaklığını ve eksen üzerindeki yerlerini ölçer. 181.544 ön kol örneğini göğüs için tanımlanan yaklaşık hacimle karşılaştırır. Test iki ırk ve iki bedeni, dört silah durumunda kapsar. Orak savunması saniyede 120, diğer hareketler 30 örnekle taranır.
 

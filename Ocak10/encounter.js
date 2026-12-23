@@ -40,7 +40,7 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
   }
   if(sceneId!==idx){
    sceneId=idx
-   scene.fog.density=idx===8?.009:d?.016:field?.028:.055
+   scene.fog.density=idx===8?.009:d?.016:field?.048:.055
    const edge=idx===8?10:idx===6?6:field?3.05:1.53
    Object.assign(shadow.camera,{left:-edge,right:edge,top:edge,bottom:-edge,far:idx===8?36:21})
    shadow.camera.updateProjectionMatrix()
@@ -48,8 +48,8 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
    light.target.position.set(0,d?2.63:1,0)
   }
   if(dragon.root.visible){
-   dragon.root.position.set(field?2.273:0,0,field?-8.88:0)
-   dragon.root.rotation.y=field?-.413:0
+   dragon.root.position.set(field?b?2.273:-10.04:0,0,field?b?-8.88:-13.8:0)
+   dragon.root.rotation.y=field?b?-.413:.633:0
    let roar=field?.51*bump((t+1.31)%7.16,3.17,.694):.29*bump((t+1.31)%7.16,3.17,.694)
    if(d&&act)roar=act===1?smooth(u,.11,.34)*(1-smooth(u,.673,.98)):act===4?bump(u,.465,.167):0
    dragon.update(t,roar,hitDrake+(d&&act===2?bump(u,.4,.133):0),idx===6,d&&act===4?bump(u,.511,.091)-.31*bump(u,.308,.113):0)
@@ -67,7 +67,7 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
    goblin.root.position.set(field?(b?1.282:rest):0,0,field?.041:g&&act===3?-.271*ready:0)
    goblin.root.rotation.y=field?-1.388:0
    const response=timed?(blow?clock.body:0):(!b&&act===2?0:b?hitGob:field?smooth(elapsed,-.018,.054)*(1-smooth(elapsed,.065,.309)):0)
-   goblin.update(t,strike,g&&act===2?bump(u,.386,.103):response,wind,follow,g&&act===3?ready:0,field&&act===2&&!b,blow?clock:null)
+   goblin.update(t,strike,g&&act===2?bump(u,.386,.103):response,wind,follow,g&&act===3?ready:0,field&&act===2&&!b,blow?clock:null,clock?.row[0]?.heavy?clock.t-clock.row[0].at:null)
   }
   spray.visible=field&&elapsed>=0&&elapsed<.232&&act!==3
   const blockTime=field&&!b&&act===2&&(st.weapon===0||st.shield&&st.weapon===1)
@@ -94,15 +94,15 @@ export function encounter(hero,dragon,goblin,scene,earth,shadow,light,bow){
    for(let i=0;i<108;i++){
     if(blow){
      const spread=Math.min(1.21,.37+blow.J/36),k=age*spread*(.62+.25*sin(i*173.3))
-     const r=k*(.46+.28*cos(i*25.7))
+     const r=k*(.46+.28*cos(i*25.7))*(clock?.power?1.37:1)
      xyz.setXYZ(i,center.x+k*blow.dir[0]*.44+r*cos(i*4),center.y+k*(.186+.38*blow.dir[1])+r*sin(i*32)-age*age*.264,center.z+k*blow.dir[2]*.44+r*cos(i*3.6))
      continue
     }
     const r=age*(.146+.254*(1+sin(i*443.1)))*(dx?1.741:1)
     xyz.setXYZ(i,center.x+r*cos(i*4),center.y+r*sin(i*32)+.092*age-age*age*.197,center.z+r*cos(i*3.6))
    }
-   spray.material.color.set(guard?0xffcb8a:0xff7622)
-   spray.material.opacity=Math.pow(1-age,1.51)*(blow?.kind==='fist'?.17:1);spray.material.size=dx?.05:blow?.016:.022
+   spray.material.color.set(clock?.power?0xffbe59:guard?0xffcb8a:0xff7622);spray.material.color.multiplyScalar(clock?.power?3.2:1)
+   spray.material.opacity=Math.pow(1-age,1.51)*(blow?.kind==='fist'?.17:1);spray.material.size=dx?.05:clock?.power?.024:blow?.016:.022
    xyz.needsUpdate=true
   }
   return phase

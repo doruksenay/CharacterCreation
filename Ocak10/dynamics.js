@@ -1,3 +1,4 @@
+import heavy from './heavy.json' with {type:'json'}
 import tracks from './tracks.json' with {type:'json'}
 import {contactKey} from './contact.js'
 import {duration} from './score.js'
@@ -21,6 +22,10 @@ export function describe(e){
  const gain=gainFor(e),vn=e.vn*gain,J=impulse(vn,mass[e.kind])
  return {...e,gain,vn,speed:e.speed*gain,J,hold:holdTime(J)}
 }
+const forceful=Object.fromEntries(Object.entries(heavy).map(([key,row])=>[key+'H',row.map(e=>{
+ const gain=1.13,vn=e.vn*gain,J=impulse(vn,4.24)
+ return {...e,gain,vn,J,speed:e.speed*gain,hold:.071,heavy:true}
+})]))
 const prepared=Object.fromEntries(Object.entries(tracks).map(([key,row])=>[key,row.map(describe)]))
 // Cubic Hermite time map. At both window boundaries pose and playback
 // velocity are unchanged. During contact the target continues to move.
@@ -48,10 +53,11 @@ export function retime(t,row,stop=true){
  return t
 }
 export function impactClock(st,idx,clip,u){
- const key=contactKey(st,clip),len=clip===5?duration(st.weapon):timeOf(st,clip)
+ const power=st.heavy&&st.weapon===0&&clip===1
+ const key=contactKey(st,clip)+(power?'H':''),list=power?forceful[key]:prepared[key],len=clip===5?duration(st.weapon):timeOf(st,clip)
  const off={poseU:u,active:false,event:null,t:u*len,row:[],key}
- if(st.classic||!(idx===5||idx===0)||!prepared[key])return off
- const row=prepared[key].filter(e=>e.kind!=='shield'||st.shield)
+ if(st.classic||!(idx===5||idx===0)||!list)return off
+ const row=list.filter(e=>e.kind!=='shield'||st.shield)
  const t=u*len,field=idx===5,poseU=retime(t,row,field)/len
  if(!field)return {...off,poseU}
  const event=row.findLast(e=>e.at<=t)
@@ -60,6 +66,6 @@ export function impactClock(st,idx,clip,u){
  const age=t-event.at,J=event.J
  const deflect=d=>Math.min(1.46,13*spring(age-d,J))
  const side=event.dir[2],lift=event.dir[1]
- return {t,poseU,active,key,row,event,age,side,lift,body:deflect(0),head:deflect(.031),arms:deflect(.052),
+ return {t,poseU,active,key,row,event,age,side,lift,power,body:deflect(0),head:deflect(.031),arms:deflect(.052),
   shock:Math.min(1.25,J/29)*Math.exp(-age*22)*Math.sin(94*age)}
 }

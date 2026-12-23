@@ -1,7 +1,8 @@
+import {powerTime} from './overhead.js'
 import * as T from 'three'
 import {V,pi,sin,cos,group,orb,tube,mesh,material,batch,panel} from './forge.js'
 const clamp=T.MathUtils.clamp,S=(t,a,b)=>T.MathUtils.smoothstep(t,a,b),wave=(t,a,b,c,d)=>S(t,a,b)*(1-S(t,c,d)),Y=V(0,1,0)
-export const timeOf=(s,a)=>s.weapon===3?[1,2.24,3.38,1.48,3.29][a]:[1,2.54,2.14,1.32,2.08][a]
+export const timeOf=(s,a)=>s.heavy&&s.weapon===0&&a===1?powerTime:s.weapon===3?[1,2.24,3.38,1.48,3.29][a]:[1,2.54,2.14,1.32,2.08][a]
 export function archPhase(action,u){
  const burst=action===4,second=burst&&u>=.5,v=burst?u*2-(second?1:0):u
  const release=action===2?.711:.593,shoot=action!==3&&action>0

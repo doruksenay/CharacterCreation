@@ -1,3 +1,4 @@
+import {powerMode,overhead} from './overhead.js'
 import {archPhase} from './archery.js'
 // Animation in actor space. Distances are metres. Angles are in radians.
 // 1 alternating cuts, 2 high guard and two impacts, 3 disengage, 4 stagger and counter.
@@ -312,6 +313,7 @@ function clipMotion(st,action,u){
 // Blend the authored weapon, shield and balance targets *before* the arm/leg solves.
 // This preserves both grip constraints even during a transition between different clips.
 export function motion(st,action,u){
+ if(powerMode(st)&&(action===0||action===1))return overhead(action===0?0:u,spline)
  const chain=st.chain
  if(st.weapon===3)return clipMotion(st,action,u)
  function sampleClip(a,k){
@@ -376,6 +378,26 @@ export function motion(st,action,u){
     h+=k*(1-k)*(.149+.52*Math.hypot(z,l))
    }
    return [dz,h,dx]
+  }
+ }
+ // Match the loaded guard at the entrance and exit of adjacent clips.
+ if(st.heavy&&st.weapon===0){
+  // Carry each foot's guard offset until that foot actually lifts.
+  // The clock for a duel spans the full sequence, across clip boundaries.
+  const w=1-smoothFoot(chain?Math.min(chain.x,6.56-chain.x)/.294:Math.min(u,1-u)/.124)
+  const ready=overhead(0,spline),foot=m.foot
+  m.foot=side=>{
+   const left=side>0,base=ready.foot(side),p=foot(side)
+   const lift=chain?(left?wave(chain.x,.079,.44,6.088,6.522):wave(chain.x,.429,.673,6.001,6.422)):
+     action===2?(left?wave(u,.04,.235,.756,.97):0):
+     action===3?(left?wave(u,.293,.49,.638,.849):wave(u,.116,.323,.695,.955)):
+     left?wave(u,.19,.358,.778,.971):wave(u,.361,.543,.8,.967)
+   return [p[0]+base[0]*(1-lift),p[1],p[2]+base[2]*(1-lift)]
+  }
+  if(w>0){
+   const blend=(a,b)=>a.map((x,i)=>x+(b[i]-x)*w)
+   m.pos=blend(m.pos,ready.pos)
+   m.ready=ready.shaft;m.readyWeight=w
   }
  }
  return m

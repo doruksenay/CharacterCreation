@@ -11,7 +11,7 @@ export const slots={
 }
 export function wear(st,slot){
  if(slot==='sword'||slot==='shield'){st.weapon=1;if(slot==='shield')st.shield=true}
- else if(slot==='scythe'){st.weapon=0;st.shield=false}
+ else if(slot==='scythe'){st.classic=false;st.weapon=0;st.shield=false}
  else if(slot==='bow'){st.weapon=3;st.shield=false}
  else st[slot]=true
 }

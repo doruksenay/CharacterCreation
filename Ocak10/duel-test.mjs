@@ -13,7 +13,7 @@ import assert from 'node:assert/strict'
 import {duration,score} from './score.js'
 let peak=0,sampleCount=0,maxGrip=0,worst='',ground=2,footSpeed=0,collisions=0
 for(let weapon of [1,0,2,3])for(let sex of [0,1])for(let race of [0,1]){
- let st={chest:true,shoulder:true,arms:true,pants:true,boots:true,skirt:true,gloves:true,belt:true,cape:true,collar:true,helm:false,race,sex,weapon,shield:weapon===1,armor:1}
+ let st={heavy:true,chest:true,shoulder:true,arms:true,pants:true,boots:true,skirt:true,gloves:true,belt:true,cape:true,collar:true,helm:false,race,sex,weapon,shield:weapon===1,armor:1}
  let a=actors[sex];a.update(st);set.select(st)
  let prev={},top=0,at,hand,contacts=0
  const n=Math.ceil(duration(weapon)*60)

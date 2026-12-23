@@ -1,3 +1,4 @@
+import {support} from './stagger.js'
 import {tide} from './tide.js'
 import * as T from 'three'
 import {V,pi,sin,cos,material,group,mesh,orb,panel,tube,batch} from './forge.js'
@@ -173,8 +174,9 @@ function goblin(scene,put){
    for(let b=0;b<4;b++)wt[4*i+b]=.35*wt[4*i+b]+.65*sums[4*i+b]/valence[i]
   }
  }
+ const stance=support(root,g,wt,ids)
  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(ids,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(wt,4))
- const bones=[legs,torso,upper,blade,freeUpper,palm].map(parent=>{const b=new T.Bone();parent.add(b);return b})
+ const bones=[legs,torso,upper,blade,freeUpper,palm,...stance.bones].map(parent=>{const b=new T.Bone();parent.add(b);return b})
  root.remove(skin)
  const warrior=new T.SkinnedMesh(g,skin.material);root.add(warrior)
  warrior.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4())
@@ -202,13 +204,13 @@ function goblin(scene,put){
   for(let j=0;j<2;j++)ring(head,gold,s*(.189+.034*j),.004+.033*j,-.063-.018*j,.024,.0044).rotation.y=s*.443
   for(let i=0;i<4;i++){
    let x=s*(.268+.033*i)
-   tube(legs,horn,[[x,.044,.201-.01*i,.015],[x,.021,.251-.01*i,.001]],7)
+   tube(stance.feet[side>0?1:0],horn,[[x,.044,.201-.01*i,.015],[x,.021,.251-.01*i,.001]],7)
   }
   for(let i=0;i<4;i++){
    const hand=s<0?blade:palm
    belt(hand,i%2?hide2:hide,.396*s,.611+.042*i,.165-.043*i,.082,.045,.087).rotation.x=-.704
   }
-  for(let j=0;j<3;j++)belt(legs,j===1?hide2:hide,s*(.301-.009*j),.121+.038*j,.019,.071,.034,.076)
+  for(let j=0;j<3;j++)belt(stance.feet[side>0?1:0],j===1?hide2:hide,s*(.301-.009*j),.121+.038*j,.019,.071,.034,.076)
   if(s===1){
    tube(torso,hide,[[s*.021,.673,.126,.012],[s*.172,.736,.115,.019],[s*.281,.901,.063,.025]],9)
   }
@@ -317,11 +319,11 @@ function goblin(scene,put){
  for(let j=0;j<4;j++)orb(upper,gold,-.295+.115*sin(j),.981-.053*sin(j),.009+.139*cos(j),.009)
  tube(blade,horn,[[-.353,.491,.358,.004],[-.355,.481,.684,.008],[-.355,.404,.697,.003],[-.355,.511,.775,.007],[-.355,.728,.809,.002]],48,9)
  for(let i=0;i<9;i++)ring(blade,i%3?hide:gold,-.392+.00276*i,.483,.043+.012*i,.023,.0045)
- batch(torso);batch(blade);batch(upper);batch(freeUpper);batch(palm);batch(legs);batch(lift);batch(hair)
+ batch(torso);batch(blade);batch(upper);batch(freeUpper);batch(palm);stance.feet.forEach(batch);batch(lift);batch(hair)
  for(let e of eyes)batch(e)
  shadow(root,0,0,2.494,1.88)
- for(let s of [-1,1])shadow(root,s*.311,.082,.524,.752)
- function update(t,slash,hurt,wind=0,follow=0,duck=0,parry=false,impact=null){
+ for(let s of [-1,1])shadow(stance.feet[s>0?1:0],s*.311,.082,.524,.752)
+ function update(t,slash,hurt,wind=0,follow=0,duck=0,parry=false,impact=null,threat=null){
   // Descending blows compress the stance before the head rebounds.
   // Preserve the feet and let the existing skin weights carry the waist.
   const down=impact?.event?.kind==='hook'?T.MathUtils.smoothstep(-impact.lift,.39,.85):0
@@ -354,7 +356,19 @@ function goblin(scene,put){
    elbow.rotation.set(-.236-.102*sin(2.03*t)-.384*wind+.296*slash,.127+.183*follow,-.089+.12*wind)
   }
   idle.rotation.set(-.147+.09*base+.577*slash-.494*wind-.638*(impact?.arms??hurt),-.127+.34*wind,.253+.37*slash+.141*hurt)
+  stance.update(impact?.power?impact.age:0,torso,head,arm,idle,lift)
   freeElbow.rotation.set(-.327-.73*wind-.37*(impact?.arms??hurt)+.043*base,-.195-.48*wind,.064+.311*follow)
+  if(threat!==null){
+   // The open hand flinches before the heavier cleaver starts to rise.
+   const flinch=(a,b,c,d)=>T.MathUtils.smoothstep(threat,a,b)*(1-T.MathUtils.smoothstep(threat,c,d))
+   const lead=flinch(-.417,-.056,-.005,.141),late=flinch(-.296,.009,.043,.164)
+   idle.rotation.x-=.48*lead
+   idle.rotation.z+=.166*lead
+   freeElbow.rotation.x-=.797*lead
+   arm.rotation.z-=.348*late
+   elbow.rotation.x-=.499*late
+   hair.rotation.x-=.242*lead
+  }
  }
  // Aim the actual hooked edge at the moving block, in the goblin's chest
  // frame. Both lever lengths are constant. Blend in before contact and release

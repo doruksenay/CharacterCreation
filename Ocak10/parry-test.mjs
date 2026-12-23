@@ -20,7 +20,7 @@ const block=goblin.block
 let error=0,count=0,miss=null
 const kit={shoulder:true,arms:true,chest:true,boots:true,pants:true,belt:true,skirt:true,gloves:true,collar:true,cape:true,helm:false}
 for(let weapon of [0,1])for(let sex of [0,1])for(let race of [0,1])for(let duel of [false,true]){
- const st={...kit,weapon,sex,race,armor:weapon,shield:weapon===1}
+ const st={...kit,heavy:true,weapon,sex,race,armor:weapon,shield:weapon===1}
  actors[sex].update(st);set.select(st)
  for(let u of [.38,.621]){
   const t=duel?u*1.62/.827:u*2.14

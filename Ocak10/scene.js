@@ -1,3 +1,6 @@
+import {gravel} from './ground.js'
+import {finish} from './iron.js'
+import {ruins} from './ruins.js'
 import {impactClock} from './dynamics.js'
 import {sound} from './sound.js'
 import {drape} from './cloth.js'
@@ -19,7 +22,7 @@ import {cast,equip} from './rig.js'
 const $=k=>document.getElementById(k),V=(...p)=>new T.Vector3(...p),buttons=id=>Array.from($(id).querySelectorAll('button'))
 const flags={helm:'Miğfer',collar:'Atkı',shoulder:'Omuzluk',chest:'Göğüslük',arms:'Kolluk',gloves:'Eldiven',belt:'Kemer',skirt:'Eteklik',pants:'Pantolon',boots:'Botlar',cape:'Pelerin'}
 const dress=(on=true)=>Object.fromEntries(Object.keys(flags).map(k=>[k,on]))
-const initial=()=>({classic:false,...dress(),helm:false,race:0,fire:true,enemy:false,shield:false,armor:0,sex:0,weapon:0,tint:0,hair:0,beard:true})
+const initial=()=>({classic:false,heavy:true,...dress(),helm:true,race:0,fire:true,enemy:false,shield:false,armor:0,sex:0,weapon:0,tint:0,hair:0,beard:true})
 let state=initial()
 const audit=window.__audit
 async function init(){
@@ -42,14 +45,14 @@ async function init(){
  sky.colorSpace=T.LinearSRGBColorSpace;sky.mapping=T.EquirectangularReflectionMapping;sky.flipY=true;sky.needsUpdate=true;sky.minFilter=sky.magFilter=T.LinearFilter
  scene.environment=sky;scene.environmentIntensity=.75;scene.environmentRotation.y=1.55
  scene.background=sky;scene.backgroundBlurriness=.071;scene.backgroundIntensity=.127;scene.backgroundRotation.y=2.7
- scene.fog=new T.FogExp2(0x243948,.058)
+ scene.fog=new T.FogExp2(0x40525c,.058)
  const hemi=new T.HemisphereLight(0xfff6e4,0x798a99,.22);scene.add(hemi)
  function light(x,y,z,color,p){
   let l=new T.DirectionalLight(color,p);l.position.set(x,y,z);l.target.position.set(0,1,0);scene.add(l,l.target);return l
  }
- const key=light(-3.7,4.8,3.22,0xffedf0,2.15);key.castShadow=true;key.shadow.mapSize.set(1536,1536)
+ const key=light(-3.7,4.8,3.22,0xffe4ca,2.63);key.castShadow=true;key.shadow.mapSize.set(1536,1536)
  Object.assign(key.shadow.camera,{top:1.45,left:-1.44,bottom:-1.45,right:1.44,near:.1,far:10});key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.0016;key.shadow.bias=-.00012
- light(2.8,2,1.2,0xaeceff,.898);light(2.2,3.72,-3.76,0x93daff,4.268);light(-2,.7,-2.9,0x86beff,1.693)
+ light(2.8,2,1.2,0xe0ecff,1.27);light(3.4,3.2,-4.2,0xffbc72,6.25);light(-2,1.3,-2.9,0x94d6ff,2.89)
  const gltf=await new GLTFLoader().parseAsync(data,'')
  const hero=new T.Group();scene.add(hero)
  const equipment=equip(hero,gltf),{gear,solo}=equipment
@@ -75,6 +78,7 @@ async function init(){
  const grain=new T.DataTexture(pixels,mapSize,mapSize)
  grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.magFilter=T.LinearFilter;grain.minFilter=T.LinearMipmapLinearFilter;grain.generateMipmaps=true;grain.needsUpdate=true
  for(let m of materialSet){
+  finish(m)
   if(/Tundra|Recess|Horn|Glove|Soot/.test(m.name))continue
   m.onBeforeCompile=shader=>{
    shader.uniforms.forgeMap={value:grain}
@@ -93,6 +97,7 @@ async function init(){
  const actors=await cast(hero,JSON.parse($('meta').textContent),body,grain,animal)
  const earth=new T.Group;scene.add(earth)
  valley(earth,grain,rock,rand)
+ const landing=gravel(scene),archway=ruins(earth)
  const flames=bladeFire(hero,grain)
  let dust=new T.BufferGeometry(),pts=[]
  for(let i=0;i<390;i++)pts.push((rand()-.5)*6,rand()*3,(rand()-.82)*4)
@@ -137,6 +142,7 @@ async function init(){
   const o=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(tile),color:col,opacity,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false}))
   o.position.set(x,y,z);o.scale.setScalar(size);o.renderOrder=-6;earth.add(o)
  }
+ makeHalo(2.1,2.86,-7.88,10.38,0xffbc7b,.375)
  makeHalo(5.25,3.75,-8.3,10.1,0x72c6ff,.28);makeHalo(-1.7,1.4,-4,8.5,0x69a9e4,.261)
  const emberGeo=new T.BufferGeometry(),air=[]
  for(let i=0;i<690;i++){
@@ -144,7 +150,7 @@ async function init(){
   air.push(x,y,z,rand(),rand())
  }
  let xyz=new Float32Array(air.length*3/5);emberGeo.setAttribute('position',new T.BufferAttribute(xyz,3))
- const ember=new T.Points(emberGeo,new T.PointsMaterial({size:.013,color:0x78dcff,transparent:true,opacity:.87,blending:T.AdditiveBlending,depthWrite:false}))
+ const ember=new T.Points(emberGeo,new T.PointsMaterial({size:.013,color:0xffbd73,transparent:true,opacity:.87,blending:T.AdditiveBlending,depthWrite:false}))
  ember.frustumCulled=false;earth.add(ember)
  ember.material.onBeforeCompile=s=>{
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`diffuseColor.a*=pow(max(0.,1.-2.*length(gl_PointCoord-vec2(.5))),1.55);
@@ -185,7 +191,7 @@ async function init(){
   if(!history.length||history[0].u!==u)history.unshift({...points.trail,t,u})
   while(history.length>1&&(t-history.at(-1).t>.107||history.length>16))history.pop()
   const burning=state.weapon===1&&state.fire
-  streak.material.color.set(burning?0xff3b0b:0xb7e8e9);streak.material.opacity=burning?.36:.137
+  streak.material.color.set(clock.row[0]?.heavy?0xffd4a1:burning?0xff3b0b:0xb7e8e9);streak.material.opacity=burning?.36:clock.row[0]?.heavy?.27:.137
   history.forEach((p,i)=>{
    const a=p.base.clone().lerp(p.tip,.186+i/history.length*.493)
    const fade=(1-i/Math.max(1,history.length-1))**1.26
@@ -203,6 +209,7 @@ async function init(){
  function render(){
   clock=impactClock(state,idx,duel===null?action:5,duel??u)
   const chain=state.chain=duel===null?null:score(state.weapon,clock.poseU)
+  landing(clock)
   const event=clock.event
   $('meter').textContent=event&&clock.age<.54?event.speed.toFixed(1).replace('.',',')+' m/s  ·  '+event.J.toFixed(1).replace('.',',')+' N·s':''
   audio.sync(clock,paused)
@@ -211,6 +218,7 @@ async function init(){
    if(chosen!==action){chosen=action;pick('battle',action-1)}
   }
   const poseU=chain?u:clock.poseU
+  archway.visible=idx===5&&state.weapon!==3
   const phase=place(idx,state,t,action,poseU,clock)
   floatAsh(t);points=shoot(active(),state,idx,t,action,poseU,phase);sparks.position.y=.102*Math.sin(t*.49);sparks.rotation.y=t*.031
   ripple(t,points.fabric)
@@ -245,6 +253,7 @@ async function init(){
    if(action===1)$('phase').textContent=poseU<.213?'Baş üstü':poseU<.397?'İndiriş':poseU<.638?'Ters kesiş':poseU<.768?'Yüklenme':poseU<.911?'Bitiriş':'Toparlanma'
    if(action===4&&poseU>.48)$('phase').textContent=poseU<.664?'Baş üstü':poseU<.852?'İndiriş':'Toparlanma'
   }
+  if(action===1&&!chain&&state.weapon===0&&state.heavy&&idx<6)$('phase').textContent=poseU<.181?'Yüklenme':poseU<.339?'Kaldırış':poseU<.454?'İndiriş':poseU<.635?'Takip':'Garda dönüş'
   if(event&&clock.age<event.hold+.057)$('phase').textContent=event.kind==='shield'?'Kalkan darbesi':'Temas'
   if(idx===1&&!manualLens){
    // Keep the inspection lens at the same offset as the head lowers into a strike.
@@ -257,16 +266,22 @@ async function init(){
    if(leftGrip&&points.sh)focus.z-=.035
    c.position.add(focus.clone().sub(ctrl.target));ctrl.target.copy(focus)
   }
+  // Push towards the planted stance. Offset the camera only for this
+  // render, leaving the orbit target and manual framing untouched.
+  const drive=idx===5&&duel===null&&action===1&&state.heavy&&state.weapon===0&&!reduce.matches&&!manualLens?
+   T.MathUtils.smoothstep(u,.34,.446)*(1-T.MathUtils.smoothstep(u,.6,.923)):0
   const zoom=idx===0&&action&&state.weapon!==2?Math.min(T.MathUtils.smoothstep(u,0,.17),1-T.MathUtils.smoothstep(u,.84,1)):0
-  if(zoom>0){
+  if(drive>0){
+   c.zoom=1+.126*drive;c.updateProjectionMatrix()
+  }else if(zoom>0){
    c.zoom=1-zoom*((state.weapon===1?action===2?-.044:action===3?.019:.102:state.weapon===3?.027:.082));c.updateProjectionMatrix()
   }else if(c.zoom!==1){c.zoom=1;c.updateProjectionMatrix()}
   c.updateMatrixWorld()
   const lensAt=idx===6?dragon.skull.localToWorld(V(-.244,.053,.713)):null
-  if(event&&clock.age<.206&&!reduce.matches){
-   const pos=c.position.clone(),rot=c.quaternion.clone(),a=clock.shock
-   c.translateX(.029*a);c.translateY((.015+.009*clock.lift)*a);c.translateZ(-.064*a)
-   c.rotateZ(.006*a*clock.side);c.updateMatrixWorld()
+  if(drive>0||event&&clock.age<.206&&!reduce.matches){
+   const pos=c.position.clone(),rot=c.quaternion.clone(),a=(clock.shock||0)*(clock.power?1.29:1)
+   c.translateX(.029*a+.091*drive);c.translateY((.027+.007*(clock.lift||0))*a-.258*drive);c.translateZ(-.064*a)
+   c.rotateZ(.006*a*(clock.side||0)-.017*drive);c.updateMatrixWorld()
    capture(scene,c,ctrl,idx,fast,lensAt)
    c.position.copy(pos);c.quaternion.copy(rot);c.updateMatrixWorld()
   }else capture(scene,c,ctrl,idx,fast,lensAt)
@@ -275,6 +290,12 @@ async function init(){
   job=0;let dt=Math.max(0,Math.min(.1,(now-last)*.001));last=now
   if(!paused){
    if(slow)dt*=.5
+   // If a low frame rate would skip the whole contact interval, present
+   // the impact once. Do not replay sound on pause or manual seek.
+   if(clock?.row[0]?.heavy&&action===1&&duel===null&&state.heavy&&state.weapon===0){
+    const hit=clock.row[0],now=u*timeOf(state,1)
+    if(now<hit.at&&now+dt>hit.at+hit.hold*.8)dt=hit.at+.019-now
+   }
    t+=dt
    if(duel!==null){
     duel+=dt/duration(state.weapon)
@@ -297,8 +318,9 @@ async function init(){
  function toggle(el,on){el.classList.toggle('on',!!on);el.setAttribute('aria-pressed',!!on)}
  function apply(){
   $('strike').hidden=idx>5||state.weapon===3||idx===4
-  $('take').textContent=state.classic?'Darbe · Eski':'Darbe · Yeni'
-  toggle($('take'),!state.classic)
+  $('take').textContent=state.weapon===0?(state.heavy?'Ağır vuruş':'Üçlü seri'):state.classic?'Darbe · Eski':'Darbe · Yeni'
+  $('take').title=state.weapon===0?'Ağır vuruş ve üçlü seri arasında geç (V)':'Eski zamanlamayla karşılaştır (V)'
+  toggle($('take'),state.weapon===0?state.heavy:!state.classic)
   const st=state
   equipment.select(st);actors.forEach(a=>a.update(st));gear.visible=earth.visible=idx!==4;solo.visible=idx===4
   if(idx===4)active().root.visible=false
@@ -311,7 +333,7 @@ async function init(){
   toggle($('shield'),st.weapon===1&&st.shield)
   let lastText=st.weapon===1&&st.shield?'Kalkan darbesi':'Karşı saldırı'
   const monster=idx>5
-  const moves=monster?(idx===7?['Pala savur','Darbe al','Geri çekil','Hamle']:['Kükre','Darbe al','Geri çekil','Isır']):st.weapon===3?['Ok at','Nişan al','Geri adım','Çift atış']:[st.weapon===0?'Orak serisi':'Seri saldırı','Savunma','Geri adım',lastText]
+  const moves=monster?(idx===7?['Pala savur','Darbe al','Geri çekil','Hamle']:['Kükre','Darbe al','Geri çekil','Isır']):st.weapon===3?['Ok at','Nişan al','Geri adım','Çift atış']:[st.weapon===0?(st.heavy?'Tepe darbesi':'Orak serisi'):'Seri saldırı','Savunma','Geri adım',lastText]
   buttons('battle').forEach((b,j)=>b.innerHTML='<small>'+(j+1)+'</small>'+moves[j])
   $('fire').disabled=st.weapon!==1;toggle($('fire'),st.fire&&st.weapon===1)
   const grips=buttons('angles')[3]
@@ -362,7 +384,7 @@ async function init(){
   if(idx>=5){
    const ratio=Math.max(1,1.43/c.aspect),m=mobile()
    const extra=[[.151,1.51,.18,7.39,0,-.318],[0,3.162,2.72,12.86,-.947,.526],[0,.78,.079,4.247,-.349,.176],[-1.94,3.509,-1.301,Math.max(19.8,54/c.aspect),-.085,2.74]]
-   if(sc&&duel===null)extra[0]=[-.055,sex?1.236:1.309,.063,m?6.12:sex?5.94:6.34,.053,-.162]
+   if(sc&&duel===null)extra[0]=[.064,sex?1.224:1.268,.107,m?6.12:sex?5.98:6.22,.244,-.49]
    const [tx,ty,tz,ds,ang,ht]=extra[idx-5]
    const distance=idx===8?ds:ds*(m?Math.max(1.06,(idx===5?.926:idx===6?1.163:.735)/c.aspect):idx===5?ratio:1)
    ctrl.target.set(tx,ty,tz);c.position.copy(ctrl.target).add(V(Math.sin(ang)*distance,ht,Math.cos(ang)*distance))
@@ -405,7 +427,7 @@ async function init(){
  $('shield').onclick=()=>{state.shield=!state.shield;frame(idx)}
  buttons('sex').forEach((b,i)=>b.onclick=()=>{state.sex=i;frame(idx===4?0:idx)})
  buttons('armor').forEach((b,i)=>b.onclick=()=>{state.armor=i;if(!Object.keys(flags).some(k=>state[k]))Object.assign(state,{...dress(),helm:false});idx===4?frame(0):apply()})
- buttons('weapons').forEach((b,i)=>b.onclick=()=>{if(duel!==null)endDuel();state.weapon=i;state.shield=i===1;history.length=0;frame(idx)})
+ buttons('weapons').forEach((b,i)=>b.onclick=()=>{if(duel!==null)endDuel();state.weapon=i;state.classic=false;state.shield=i===1;history.length=0;frame(idx)})
  buttons('palette').slice(0,4).forEach((b,i)=>b.onclick=()=>{state.tint=i;apply()})
  $('hair').onclick=()=>{state.hair=1-state.hair;state.helm=false;frame(1)}
  $('beard').onclick=()=>{state.beard=!state.beard;state.helm=false;frame(1)}
@@ -465,7 +487,11 @@ async function init(){
   }catch(err){$('message').textContent=err.message.slice(0,150)}
   e.target.value=''
  }
- $('take').onclick=()=>{state.classic=!state.classic;history.length=0;apply()}
+ $('take').onclick=()=>{if(state.weapon===0){
+   state.heavy=!state.heavy;state.classic=false
+   if(duel===null&&action===1){u=0;queued=0}
+  }else state.classic=!state.classic
+  history.length=0;apply()}
  $('audio').onclick=()=>{const yes=audio.toggle();$('audio').textContent=yes?'Ses açık':'Ses kapalı';toggle($('audio'),yes)}
  $('slow').onclick=()=>toggle($('slow'),slow=!slow)
  $('loop').onclick=()=>{toggle($('loop'),looping=!looping);if(looping&&!action)play(chosen)}

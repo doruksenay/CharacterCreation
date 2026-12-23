@@ -1,3 +1,4 @@
+import {reforge} from './iron.js'
 import {collar,stubble} from './groom.js'
 import {companion} from './feline.js'
 import {profile,seam,waistband,linedBoot,cuff,bootSkin,placeGreave} from './fit.js'
@@ -250,6 +251,7 @@ export function equip(scene,gltf){
  scene.add(gear,solo)
  const find=k=>assets.find(o=>o.name.startsWith(k))
  const sword=find('W1'),reap=find('W2'),other=find('G1').clone()
+ reforge(reap)
  other.name='G2';assets.push(other)
  const single=[reap,sword].map(o=>{let a=o.clone();at(a,Q(),V(),V(),.25);solo.add(a);return a})
  for(let a of assets){
@@ -350,7 +352,9 @@ export function pose(actor,equipment,st,t,action,u){
  for(let o of [mesh.skin,mesh.lash,mesh.brow])o.morphTargetInfluences[0]=blink*.91
  let cut=action===1||action===4,block=action===2,dodge=action===3
  const base=j('spine05')
- const hip=base.clone().add(V(.002+.005*shift+sway*F,-(arch?.039:sw?.055:.036)-duck*(cat?.52:.648)*F+.002*breath-(cat?.021:0),-.019+step*F))
+ // A taller character needs less forward travel for the same target.
+ const checkStep=anim.shaft&&action===1&&!female?(cat?.104:.078)*T.MathUtils.smoothstep(u,.244,.384)*(1-T.MathUtils.smoothstep(u,.51,.722)):0
+ const hip=base.clone().add(V(.002+.005*shift+sway*F,-(arch?.039:sw?.055:.036)-duck*(cat?.52:.648)*F+.002*breath-(cat?.021:0),-.019+step*F-checkStep))
  const hq=rot(.018+lean*.21,(sw?-.37:cat?-.251:-.187)+coil*.61+(anim.hipLead||0),.02+shift*.008+tilt*.37)
  const hipRest=p=>move(diff(p,base),hq,hip)
  // The support point is fixed through the stance. Rock about the front of
@@ -434,7 +438,7 @@ export function pose(actor,equipment,st,t,action,u){
   const pt=V(x*F+.009*shift,base.y+(y-.998)*F-duck*.69+.007*breath-(cat?.041:0),z*F+step*F*.8+(cat?.076:0))
   return [pt,yaw,elev,roll]
  }
- const [defPos,syaw,spitch,sroll]=aim(anim.shield),defQ=rot(spitch,syaw,sroll)
+ const [defPos,syaw,spitch,sroll]=aim(anim.shield||[0,0,0,0,0,0]),defQ=rot(spitch,syaw,sroll)
  const defAxis=Y.clone().applyQuaternion(defQ)
  const chestCenter=torso(ref(.998)),invChest=cq.clone().invert()
  // Keep the swept gauntlet beyond the breastplate, including the cuff behind
@@ -464,12 +468,26 @@ export function pose(actor,equipment,st,t,action,u){
   const fix=diff(archery.fingers,start)
   archery.hand.add(fix);archery.seat.add(fix)
  }
- if(sc){
+ if(sc&&!anim.shaft){
   const [x,y,z,yaw,pitch,roll]=anim.tool
   const across=T.MathUtils.smoothstep(1.59-yaw,.086,.562)
   center=chestCenter.clone().add(V((x*.39-.046-.074*across)*F,y*F,(z+.045*T.MathUtils.smoothstep(y,.74,.919))*F).applyQuaternion(cq))
   toolQ=cq.clone().multiply(rot(Math.PI/2-pitch,yaw,0)).multiply(rot(0,roll,0))
   axis=Y.clone().applyQuaternion(toolQ)
+ }
+ if(anim.shaft||anim.ready){
+  const [x,y,z,angle,cant,roll]=anim.shaft||anim.ready
+  const overheadCenter=chestCenter.clone().add(V(x*F,y*F,z*F).applyQuaternion(cq))
+  // Local +Y runs up the pole, -X runs toward the hook. Yaw changes
+  // in the torso have no effect on the plane of this stroke.
+  const lateral=Math.sin(cant),reach=Math.cos(cant)
+  axis=V(lateral,reach*Math.sin(angle),reach*Math.cos(angle))
+  const bladeX=V(0,Math.cos(angle),-Math.sin(angle))
+  const overheadQ=Q().setFromRotationMatrix(new T.Matrix4().makeBasis(bladeX,axis,V().crossVectors(bladeX,axis))).multiply(rot(0,roll,0))
+  if(anim.ready){
+   center.lerp(overheadCenter,anim.readyWeight)
+   toolQ.slerp(overheadQ,anim.readyWeight);axis=Y.clone().applyQuaternion(toolQ)
+  }else {center=overheadCenter;toolQ=overheadQ}
  }
  // Scapular elevation gives both hands clearance to take the weight overhead.
  const raised=sc&&!st.classic?T.MathUtils.smoothstep(anim.tool[1],.593,.937):0

@@ -8,6 +8,7 @@ T.TextureLoader.prototype.loadAsync=async()=>new T.Texture()
 const gltf=await new GLTFLoader().parseAsync(await file('Katalog.glb'),'')
 const actors=await cast(scene,JSON.parse(await readFile(new URL('cast.json',import.meta.url))),await file('cast.bin'),null,await file('vasra.bin')),set=equip(scene,gltf)
 import {writeFile} from 'node:fs/promises'
+import {powerTime} from './overhead.js'
 import {lengths,hitTimes} from './combat.js'
 import {score,duration,attackPose} from './score.js'
 import {contactKey,bodyVolumes,opponentX} from './contact.js'
@@ -19,7 +20,7 @@ import {creatures} from './beasts.js'
 import {faceSweep} from './surface.mjs'
 const {goblin}=creatures(scene,await file('wild.bin'),new T.Texture(),new T.Texture())
 const sweep=faceSweep(goblin.face),samples={}
-const classic=process.argv.includes('--classic')
+const classic=process.argv.includes('--classic'),heavy=process.argv.includes('--heavy')
 goblin.root.rotation.y=-1.388
 const hz=240
 // Sample the inner cutting edge and back spike from W2, not the end of the pole.
@@ -28,16 +29,17 @@ const edge=Array.from({length:27},(_,j)=>point(0,.265+.021*j,0))
 const boss=[point(0,0,.179)]
 for(let i=0;i<12;i++)boss.push(point(.233*Math.sin(i*Math.PI/6),.233*Math.cos(i*Math.PI/6),.131))
 for(const [sex,actor] of actors.entries())for(const race of [0,1])for(const weapon of [0,1,2])for(const action of [1,4,5]){
+ if(heavy&&(weapon||action!==1))continue
  if(classic&&(sex||race||weapon||action!==1))continue
  goblin.root.position.set(opponentX(weapon),0,.041)
- const st={...kit,classic,sex,race,weapon,shield:weapon===1}
+ const st={...kit,heavy,classic,sex,race,weapon,shield:weapon===1}
  actor.update(st);set.select(st)
  const bodies=bodyVolumes(weapon).map(([x,y,z,r])=>[point(x,y,z),r])
- const duel=action===5,len=duel?duration(weapon):lengths[action]
+ const duel=action===5,len=heavy?powerTime:duel?duration(weapon):lengths[action]
  const contacts=samples[contactKey(st,action)]=[]
- const swings=duel?[[4,0],[4,1],[1,0],[1,1],[1,2]]:hitTimes[action].map((_,j)=>[action,j])
+ const swings=heavy?[[1,0]]:duel?[[4,0],[4,1],[1,0],[1,1],[1,2]]:hitTimes[action].map((_,j)=>[action,j])
  for(const [act,j] of swings){
-  const h=hitTimes[act][j]
+  const h=heavy?.394:hitTimes[act][j]
   const at=duel?act===4?2.12+(h-.06)*1.96/.903:3.72+(h-.035)*2.84/.965:h*len
   const bash=weapon===1&&act===4&&j===0
   const kind=bash?'shield':['hook','sword','fist'][weapon]
@@ -97,4 +99,4 @@ for(const [sex,actor] of actors.entries())for(const race of [0,1])for(const weap
  }
  console.log(contactKey(st,action),contacts.map(e=>[e.at,e.speed,e.vn].map(n=>n.toFixed(2)).join('/')).join(' '))
 }
-await writeFile(new URL(classic?'./classic.json':'./tracks.json',import.meta.url),JSON.stringify(samples,(k,v)=>typeof v==='number'?+v.toFixed(6):v,1))
+await writeFile(new URL(heavy?'./heavy.json':classic?'./classic.json':'./tracks.json',import.meta.url),JSON.stringify(samples,(k,v)=>typeof v==='number'?+v.toFixed(6):v,1))

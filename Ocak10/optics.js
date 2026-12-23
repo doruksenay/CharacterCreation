@@ -23,7 +23,7 @@ export function optics(renderer){
   float white(vec3 v){return dot(v,vec3(.2126,.7152,.0722));}
   float hash(vec2 v){return fract(52.982*fract(dot(v,vec2(.06711056,.00583715))));}
   vec3 expose(vec3 x){
-    x*=vec3(.91,.973,1.012);
+    x*=vec3(.997,.975,.96);
     x=(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);
     x=pow(max(x,vec3(.0)),vec3(1.047,1.032,1.014));
     return mix(vec3(white(x)),x,1.081)+vec3(.0015,.0031,.005);
@@ -75,7 +75,7 @@ export function optics(renderer){
   d.set(1/d.x,1/d.y);view.set(c.near,c.far)
   tmp.copy(focus||ctrl.target);tmp.applyMatrix4(c.matrixWorldInverse)
   lens.uniforms.focal.value=Math.max(.16,-tmp.z)
-  lens.uniforms.strength.value=[.524,.571,.572,.63,.195,.175,.677,.537,.212][idx]||.4
+  lens.uniforms.strength.value=[.524,.571,.572,.63,.195,.654,.677,.537,.212][idx]||.4
   renderer.setRenderTarget(film)
   renderer.render(world,c)
   renderer.setRenderTarget(null)
